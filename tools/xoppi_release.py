@@ -7,7 +7,8 @@ state), leaves out what users do not need or should not see, and commits them in
 named after the version: "Xoppi 1.1.0 (Javis OS 0.786.0)". The release history is one commit per version, so the
 in-app updater of an install only ever fast-forwards. Pushing is left to the person running it.
 
-Left out: .github/ (no workflows run in the public repository), tests/, XOPPI.md (internal notes).
+Left out: .github/ (none of Javis OS's workflows run in the public repository; the one file kept is the owner's release
+button, xoppi-phat-hanh.yml), tests/, XOPPI.md (internal notes).
 """
 from __future__ import annotations
 
@@ -21,11 +22,28 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 LEAVE_OUT = (".github/", "tests/", "XOPPI.md")
+KEEP = (".github/workflows/xoppi-phat-hanh.yml",)      # the only workflow the public repository ever has
 # A file holding something shaped like a real key is refused: a key must never reach the public copy. Shapes, not
 # prefixes, so the app's own key detectors and placeholders ("sk-or-v1-…") pass.
 SECRET_RE = re.compile(rb"ghp_[A-Za-z0-9]{36}|github_pat_[A-Za-z0-9_]{50,}|sk-or-v1-[a-f0-9]{40,}"
                        rb"|sk-ant-api\d\d-[A-Za-z0-9_-]{40,}|AIza[0-9A-Za-z_-]{35}|xox[bp]-[0-9A-Za-z-]{20,}"
                        rb"|-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----")
+
+
+# Installs of Xoppi 1.1.0 read server/xoppi.py of the release with the PC's ANSI code page (fixed in 1.1.1). A letter
+# that page cannot decode would hide this release, and every later one, from them for good.
+OLD_READER_CODEPAGES = ("cp1252", "cp1258", "cp1250", "cp1251", "cp932", "cp949", "cp950")
+
+
+def unreadable_for_old_installs(raw: bytes) -> str:
+    """"" when every code page above decodes server/xoppi.py, else what to fix."""
+    for cp in OLD_READER_CODEPAGES:
+        try:
+            raw.decode(cp)
+        except UnicodeDecodeError as e:
+            line = raw[:e.start].count(b"\n") + 1
+            return f"server/xoppi.py line {line} has a letter {cp} cannot read; write that sentence without it"
+    return ""
 
 
 def _git(args, cwd) -> str:
@@ -43,6 +61,15 @@ def main(dest: str) -> int:
     base = (ROOT / "VERSION").read_text(encoding="utf-8").strip()
     data = subprocess.run(["git", "archive", "--format=tar", "HEAD"], cwd=str(ROOT), check=True,
                           capture_output=True).stdout
+    with tarfile.open(fileobj=io.BytesIO(data)) as tar:
+        names = set(tar.getnames())
+        bad = unreadable_for_old_installs(tar.extractfile("server/xoppi.py").read())
+        log = tar.extractfile(xoppi.CHANGELOG).read().decode("utf-8") if xoppi.CHANGELOG in names else ""
+    if not bad and f"## [{version}]" not in log:
+        bad = f"{xoppi.CHANGELOG} has no entry for {version}"
+    if bad:
+        print(f"refused: {bad}; nothing was committed", file=sys.stderr)
+        return 4
     for p in dst.iterdir():                       # the new version replaces the old one entirely
         if p.name == ".git":
             continue
@@ -51,7 +78,7 @@ def main(dest: str) -> int:
     with tarfile.open(fileobj=io.BytesIO(data)) as tar:
         for m in tar.getmembers():
             name = m.name
-            if any(name == x.rstrip("/") or name.startswith(x) for x in LEAVE_OUT):
+            if name not in KEEP and any(name == x.rstrip("/") or name.startswith(x) for x in LEAVE_OUT):
                 continue
             if m.isfile():
                 body = tar.extractfile(m).read()

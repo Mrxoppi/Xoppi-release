@@ -2075,6 +2075,7 @@ async def root(request: Request = None):
            # it before its first request and never asks an owner route (dashboard/account-mode.js). Only a hint for
            # what to draw: every route still checks on the server.
            + json.dumps({"version": ver, "assets": fps, "up": int(time.time() - _PROCESS_STARTED),
+                         "xoppi": xoppi.page_info(),   # Xoppi: its version, and which Javis OS extras stay hidden
                          **({"member": True} if member else {}),
                          # `me_avatar` (2026-12-20): where the signed-in person's own profile picture loads from, for
                          # the Account item of the menu (account-mode.js). Absent when they have none.
@@ -15404,7 +15405,7 @@ def _share_trang_hoi_thoai(ban, addr: str = ""):
     meta = localefmt.chu(f"{len(tin)} tin nhắn", f"{len(tin)} messages")
     trang = share_render.trang_hoi_thoai(
         ten, tin, "/s/" + (addr or ban["token"]) + "/asset", meta, _share_chan(ban),
-        nhan_nguoi=localefmt.chu("Người hỏi", "Question"), nhan_javis="Javis")
+        nhan_nguoi=localefmt.chu("Người hỏi", "Question"), nhan_javis=xoppi.PRODUCT)
     return HTMLResponse(trang, headers={"Content-Security-Policy": share_render.CSP_TINH,
                                         "X-Content-Type-Options": "nosniff",
                                         "Referrer-Policy": "no-referrer"})
@@ -22245,6 +22246,7 @@ async def _release_feed_check(reason: str) -> bool:
 async def _release_feed_on_start():
     """The only schedule that asks git.javisos.com for VERSION (release_feed.py, 2026-12-21): once after start, then
     every six hours plus a random part. Routes below only read what that check kept on disk."""
+    xoppi.start_feed()   # Xoppi: its own release check, soon after start (nothing when it has no git feed)
     task = asyncio.create_task(release_feed.run_forever(_read_version, _release_feed_names))
     _UPDATE_TASKS.add(task)
     task.add_done_callback(_UPDATE_TASKS.discard)
@@ -22658,7 +22660,7 @@ async def _update_core(accept_packs: bool = False):
 
 
 async def _self_upgrade_versions() -> tuple:
-    cur = _read_version()
+    cur = xoppi.shown_version(_read_version())   # Xoppi: the same number the release check compares
     latest, _err = await _latest_remote_version(cur)
     return cur, latest
 
@@ -22999,7 +23001,7 @@ def _cl_local_releases():
     Chạy trong thread (xem `changelog_full`): 39 ms thuần CPU trên event loop là 39 ms mọi
     lượt chat khác phải đứng chờ.
     """
-    p = PROJECT_ROOT / "CHANGELOG.md"
+    p = PROJECT_ROOT / (xoppi.CHANGELOG if xoppi.GIT_FEED else "CHANGELOG.md")   # Xoppi: its own history
     try:
         st = p.stat()
         sig = (st.st_mtime_ns, st.st_size)
@@ -23024,6 +23026,15 @@ async def _cl_remote_releases(refresh: bool = False):
     A failed check keeps the copy already on disk: five minutes without a network is no reason for the list of new
     versions to leave the page.
     """
+    if xoppi.GIT_FEED:   # Xoppi: the changelog of its own release branch (xoppi.release_changelog)
+        ver, x_err = await asyncio.to_thread(xoppi.latest_release, None, refresh)
+        if ver and (_CL_REMOTE.get("stamp") != ver or refresh):
+            md = await asyncio.to_thread(xoppi.release_changelog)
+            if md:
+                rel = await asyncio.to_thread(_parse_changelog, md)
+                _CL_REMOTE.update({"at": time.monotonic(), "stamp": ver, "releases": rel})
+        _CL_REMOTE["err"] = x_err or None
+        return _CL_REMOTE["releases"], _CL_REMOTE["err"]
     if refresh:
         await _release_feed_check("manual")
     stamp = await asyncio.to_thread(release_feed.stamp, "CHANGELOG.md")
@@ -23044,7 +23055,7 @@ async def changelog_full(refresh: bool = False):
 
     Mất mạng vẫn trả được phần local (bản đã cài).
     """
-    cur = _read_version()
+    cur = xoppi.shown_version(_read_version())
     local = await asyncio.to_thread(_cl_local_releases)
     remote, err = await _cl_remote_releases(refresh)
     # Khoá gộp: đổi bản đang cài, đổi file cục bộ, hoặc vừa tải lại bản GitHub thì gộp lại.
@@ -23606,7 +23617,7 @@ async def push_test(request: Request):
     """Gửi thử một thông báo. Không có nút này thì người dùng bật quyền xong vẫn không biết
     nó có chạy thật hay không, mà lần "thật" đầu tiên có khi phải đợi tới sáng hôm sau."""
     ok, don, chi_tiet = await webpush.gui_het(
-        "Javis", localefmt.chu("Thông báo đẩy đã chạy. Từ giờ có kết quả là Javis báo ngay cả khi bạn "
+        xoppi.PRODUCT, localefmt.chu("Thông báo đẩy đã chạy. Từ giờ có kết quả là Javis báo ngay cả khi bạn "
                                "không mở dashboard.",
                                "Push notifications work. From now on Javis tells you as soon as there "
                                "is a result, even when the dashboard is closed."),
@@ -43534,6 +43545,11 @@ async def local_mcp_callback(request: Request, state: str = "", code: str = "",
     if not oauth_mcp.short_callback_allowed(state, peer, request.headers):
         return Response(status_code=404)
     return await _oauth_callback_response(state, code, error, error_description)
+
+
+# Xoppi: the last middleware added is the outermost, so every route, socket and other middleware still sees
+# javis_session (xoppi.SessionCookie).
+app.add_middleware(xoppi.SessionCookie)
 
 
 # Batched reads (2026-11-08, performance stage 2): many dashboard GETs in one round trip, streamed back as each one

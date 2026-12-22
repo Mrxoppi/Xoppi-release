@@ -20,7 +20,7 @@ QUYỀN RIÊNG TƯ
 
 Xoppi chạy trên chính máy của bạn. Xoppi không chuyển thông tin sang hệ thống khác trên mạng trừ khi bạn yêu cầu. Ví dụ: nhà cung cấp AI bạn chọn sẽ nhận những tin nhắn bạn gửi cho nó, và một kết nối bạn thêm vào (Telegram, Zalo, Google...) sẽ trao đổi dữ liệu với dịch vụ đó. Xoppi không gửi số lượt cài hay dữ liệu sử dụng nào, cho Tamratdoi studio hay cho Javis OS.
 
-Tự nó, Xoppi chỉ tải các file công khai từ PyPI và từ hãng của các công cụ AI, và giữ các công cụ AI dòng lệnh ở bản mới qua trình cập nhật của chính hãng. Xoppi chỉ tìm bản cập nhật Xoppi sau khi Tamratdoi studio đặt nguồn cập nhật. Chi tiết: PRIVACY.md trong thư mục Xoppi.
+Tự nó, Xoppi chỉ tải các file công khai: hỏi GitHub (github.com/Mrxoppi/xoppi-release) mỗi 6 giờ xem có bản Xoppi mới không, tải danh mục Store từ máy chủ của Javis OS (git.javisos.com) khi bạn mở Xoppi, xem PyPI, và giữ các công cụ AI dòng lệnh ở bản mới qua trình cập nhật của chính hãng. Những lần tải này không gửi gì về bạn; máy chủ thấy địa chỉ IP của bạn, như mọi lần tải file. Bản mới chỉ được cài khi bạn bấm Cập nhật. Chi tiết: PRIVACY.md trong thư mục Xoppi.
 
 GỠ CÀI ĐẶT
 

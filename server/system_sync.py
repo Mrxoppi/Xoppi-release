@@ -129,28 +129,53 @@ def _xoppi_dropped() -> tuple:
         return ()
 
 
+def _xoppi_untouched(folder: Path, slug: str, files: dict) -> bool:
+    """Every file of this copy of a system skill is one the app wrote: equal to the shipped file, or to the hash the
+    manifest noted when it was seeded. One added or edited file makes the whole folder the owner's (1.1.1: only
+    SKILL.md was compared, and templates the owner had put beside it were deleted with it)."""
+    src = SYSTEM_SKILLS_DIR / slug
+    seen_md = False
+    for p in folder.rglob("*"):
+        if p.is_dir() and not p.is_symlink():
+            continue
+        rel = p.relative_to(folder).as_posix()
+        if p.name == ".DS_Store" or "__pycache__" in p.parts:
+            continue
+        try:
+            here = skill_hash(p.read_text(encoding="utf-8"))
+        except (OSError, UnicodeDecodeError):
+            return False
+        known = set()
+        try:
+            known.add(skill_hash((src / rel).read_text(encoding="utf-8")))
+        except (OSError, UnicodeDecodeError):
+            pass
+        entry = files.get(f"skills/{slug}" if rel == "SKILL.md" else f"skills/{slug}/{rel}") or {}
+        if entry.get("status") == "managed" and entry.get("hash"):
+            known.add(entry["hash"])
+        if here not in known:
+            return False
+        seen_md = seen_md or rel == "SKILL.md"
+    return seen_md
+
+
 def _xoppi_drop_seeded(root: Path, manifest: dict) -> bool:
-    """Xoppi: remove a dropped system skill from a brain where it is still the untouched seed (SKILL.md equal to the
-    shipped one), in skills/, skills/.disabled/ and the .claude/skills mirror. A copy the owner edited stays."""
+    """Xoppi: remove a dropped system skill from a brain where every file of it is still the untouched seed, in
+    skills/, skills/.disabled/ and the .claude/skills mirror. A copy the owner edited or added a file to stays."""
     import shutil
     changed = False
+    files = manifest.get("files") or {}
     for slug in _xoppi_dropped():
-        src = SYSTEM_SKILLS_DIR / slug / "SKILL.md"
-        try:
-            ship = skill_hash(src.read_text(encoding="utf-8")) if src.is_file() else ""
-        except OSError:
-            ship = ""
         for base in (root / "skills", root / "skills" / ".disabled", root / ".claude" / "skills"):
             d = base / slug
             try:
-                if d.is_dir() and ship and (d / "SKILL.md").is_file() \
-                        and skill_hash((d / "SKILL.md").read_text(encoding="utf-8")) == ship:
+                if d.is_dir() and _xoppi_untouched(d, slug, files):
                     shutil.rmtree(d)
                     changed = True
             except OSError as e:
                 print(f"[system sync] xoppi drop {d}: {type(e).__name__}", file=sys.stderr)
-        for k in [k for k in list((manifest.get("files") or {})) if k == f"skills/{slug}" or k.startswith(f"skills/{slug}/")]:
-            manifest["files"].pop(k, None)
+        for k in [k for k in list(files) if k == f"skills/{slug}" or k.startswith(f"skills/{slug}/")]:
+            files.pop(k, None)
             changed = True
     return changed
 

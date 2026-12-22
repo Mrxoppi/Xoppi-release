@@ -154,7 +154,7 @@ async def _run(args, ctx) -> str:
             url = SU.report_url(str(args.get("title") or ""), str(args.get("body") or ""), cur)
         except SU.ImproveError as e:
             return f"ERROR: {e}"
-        return ("Link to a prefilled issue on Javis's repo (nothing has been sent):\n" + url + "\n"
+        return ("Link to a prefilled issue on Xoppi's repo (nothing has been sent):\n" + url + "\n"
                 "Give the person this link as is and tell them plainly: open it, check the text, press Submit; "
                 "a GitHub account is all they need. Do not say it was sent.")
     if not SU.owner_turn(turn):

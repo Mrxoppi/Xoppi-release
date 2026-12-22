@@ -1324,8 +1324,8 @@ class LearnFeature:
                "(…-v2, …-moi, …-ban-sua).\n"
                "  11. KHÔNG update chỉ để chữ đẹp hơn: phải có BẰNG CHỨNG trong batch này "
                "rằng làm theo skill cũ đã ra kết quả sai hoặc thiếu. Không có thì để yên. "
-               "Skill hệ thống (javis-builder, ingest-source, query-wiki, lint-wiki, notes, "
-               "html-to-webcake, security-audit) và skill ghi [chủ đã khoá] thì cấm đụng.\n\n"
+               "Skill hệ thống (javis-builder, ingest-source, query-wiki, lint-wiki, notes) "
+               "và skill ghi [chủ đã khoá] thì cấm đụng.\n\n"
                if caps.get("skill") else "")
             + ("TASK (chống spam backlog): worker nền là HEADLESS - chỉ đọc/ghi file TRONG brain này "
                "và đọc dữ liệu qua MCP. Nó KHÔNG có tay user, KHÔNG có trình duyệt đã đăng nhập, "

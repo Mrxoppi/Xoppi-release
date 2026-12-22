@@ -340,12 +340,25 @@ if (-not $Port) {
   }
 }
 if (-not $Port) { $Port = "7790" }
-Step 5 "Giai phong port $Port"
-$conns = Get-NetTCPConnection -LocalPort ([int]$Port) -State Listen -ErrorAction SilentlyContinue
-if ($conns) {
-  foreach ($c in $conns) {
-    try { Stop-Process -Id $c.OwningProcess -Force -ErrorAction Stop; Ok "Da tat tien trinh cu PID $($c.OwningProcess)" }
-    catch { Warn "Khong tat duoc PID $($c.OwningProcess) - dong tay roi chay lai." }
+Step 5 "Kiem tra port $Port"
+function Test-PortBusy([int]$P) { return [bool](Get-NetTCPConnection -LocalPort $P -State Listen -ErrorAction SilentlyContinue) }
+if (Test-PortBusy $Port) {
+  # Tat server Xoppi cu cua thu muc nay (stop-javis.ps1 khong dung toi chuong trinh khac).
+  Invoke-Capped -File (Join-Path $PSHOME "powershell.exe") -Arguments "-NoProfile -ExecutionPolicy Bypass -File `"$(Join-Path $Root "stop-javis.ps1")`"" -Minutes 2 -Quiet | Out-Null
+  for ($i = 0; $i -lt 10 -and (Test-PortBusy $Port); $i++) { Start-Sleep -Milliseconds 500 }
+}
+if (Test-PortBusy $Port) {
+  # Chuong trinh khac dang dung port nay: khong tat no, chon port trong ke tiep va ghi vao .env.
+  $free = 7791..7799 | Where-Object { -not (Test-PortBusy $_) } | Select-Object -First 1
+  if ($free -and -not $env:JAVIS_PORT) {
+    $envFile = Join-Path $Root ".env"
+    $keep = @()
+    if (Test-Path $envFile) { $keep = @([IO.File]::ReadAllLines($envFile) | Where-Object { $_ -notmatch '^\s*JAVIS_PORT\s*=' }) }
+    [IO.File]::WriteAllLines($envFile, [string[]]($keep + "JAVIS_PORT=$free"))
+    Warn "Port $Port dang do chuong trinh khac dung. Xoppi chuyen sang port $free (ghi trong .env)."
+    $Port = "$free"
+  } else {
+    Warn "Port $Port dang do chuong trinh khac dung. Dong chuong trinh do, hoac dat JAVIS_PORT khac trong .env, roi mo Xoppi."
   }
 } else {
   Ok "Port $Port dang trong"
@@ -408,7 +421,7 @@ if (Test-Path $vbs) {
   Start-Process "wscript.exe" -ArgumentList "//nologo `"$vbs`" /open" -WorkingDirectory $Root
   Ok "Server dang chay nen, dashboard se tu mo. Log: server\javis.log"
 } else {
-  Start-Process $vpy -ArgumentList "`"$(Join-Path $Root "server\main.py")`"" -WorkingDirectory (Join-Path $Root "server")
+  Start-Process $vpy -ArgumentList "`"$Root\server/main.py`"" -WorkingDirectory (Join-Path $Root "server")
   Ok "Server dang chay"
 }
 Line ""

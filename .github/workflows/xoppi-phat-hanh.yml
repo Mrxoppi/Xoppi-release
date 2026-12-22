@@ -1,0 +1,170 @@
+name: Phát hành Xoppi
+
+# Nút phát hành của kho công khai xoppi-release: Actions > Phát hành Xoppi > Run workflow.
+# Dựng XoppiSetup.exe từ đúng commit đang phát hành, cài thử trên Windows sạch, rồi tạo tag và Release kèm file cài.
+# Chỉ chạy khi có người bấm. Ở kho khác (kho mã nguồn riêng tư) nó chạy khô: làm hết, trừ bước tạo Release.
+# tools/xoppi_release.py giữ đúng tệp này trong kho công khai, bỏ mọi workflow khác của Javis OS.
+on:
+  workflow_dispatch:
+    inputs:
+      phien_ban:
+        description: "Số phiên bản (để trống: lấy số trong mã)"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: phat-hanh
+  cancel-in-progress: false
+
+env:
+  KHO_PHAT_HANH: Mrxoppi/xoppi-release
+
+jobs:
+  kiem-tra:
+    name: 1. Kiểm phiên bản
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      v: ${{ steps.v.outputs.v }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Lấy số phiên bản và xem đã phát hành chưa
+        id: v
+        env:
+          NHAP: ${{ inputs.phien_ban }}
+        run: |
+          dung() { echo "::error::$1"; echo "### Đã dừng, chưa đăng gì"$'\n\n'"$1" >> "$GITHUB_STEP_SUMMARY"; exit 1; }
+          v=$(sed -nE 's/^VERSION = "([0-9]+\.[0-9]+\.[0-9]+)".*/\1/p' server/xoppi.py | head -1)
+          [ -n "$v" ] || dung "Không đọc được số phiên bản trong server/xoppi.py."
+          nhap=$(printf '%s' "$NHAP" | tr -d '[:space:]'); nhap=${nhap#v}
+          if [ -n "$nhap" ] && [ "$nhap" != "$v" ]; then
+            dung "Số vừa nhập không khớp: mã đang là bản $v. Để trống ô Số phiên bản rồi bấm lại."
+          fi
+          if [ "$GITHUB_REPOSITORY" = "$KHO_PHAT_HANH" ] && [ "$GITHUB_REF" != refs/heads/main ]; then
+            dung "Chỉ phát hành từ nhánh main. Bấm lại Run workflow và chọn Branch: main."
+          fi
+          grep -qF "## [$v]" XOPPI-CHANGELOG.md || dung "XOPPI-CHANGELOG.md chưa có mục cho bản $v."
+          tags=$(git ls-remote --tags "https://github.com/$KHO_PHAT_HANH.git") || dung "Không hỏi được GitHub về các bản đã phát hành. Chờ vài phút rồi bấm lại."
+          if grep -q "refs/tags/v$v$" <<< "$tags"; then
+            dung "Bản v$v đã phát hành rồi nên dừng lại, không ghi đè. Muốn ra bản mới thì cần tăng số phiên bản trong mã trước."
+          fi
+          echo "Sẽ phát hành v$v từ commit $GITHUB_SHA"
+          echo "v=$v" >> "$GITHUB_OUTPUT"
+
+  dung-va-thu:
+    name: 2. Dựng và cài thử trên Windows
+    needs: kiem-tra
+    runs-on: windows-latest
+    timeout-minutes: 60
+    outputs:
+      sha256: ${{ steps.dung.outputs.sha256 }}
+    env:
+      V: ${{ needs.kiem-tra.outputs.v }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Dựng XoppiSetup.exe
+        id: dung
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress | Out-Null }
+          if (-not (Test-Path $iscc)) { throw "Không cài được Inno Setup. Bấm chạy lại sau ít phút." }
+          # Chữ tiếng Việt của trình cài: đúng một bản đã xem, không lấy bản mới nhất.
+          $isl = "packaging\windows\Vietnamese.isl"
+          $url = "https://raw.githubusercontent.com/jrsoftware/issrc/cfdf48923178df4b4f040e038b423aa555a61ffc/Files/Languages/Unofficial/Vietnamese.isl"
+          Invoke-WebRequest $url -OutFile $isl -MaximumRetryCount 5 -RetryIntervalSec 10
+          if ((Get-FileHash $isl).Hash -ne "826BC509B612D96CCFEC89B81956640A3B56B547D194404E5FF95AE1A85BABF0") { throw "Tệp tiếng Việt của trình cài không đúng bản đã xem." }
+          & $iscc /Q "/DAppVersion=$env:V" packaging\windows\javis-setup.iss
+          if ($LASTEXITCODE -ne 0) { throw "Dựng XoppiSetup.exe lỗi." }
+          $exe = "dist\XoppiSetup.exe"
+          if ((Get-Item $exe).VersionInfo.ProductVersion.Trim() -ne $env:V) { throw "XoppiSetup.exe ghi sai số phiên bản." }
+          $sha = (Get-FileHash $exe).Hash.ToLower()
+          "sha256=$sha" >> $env:GITHUB_OUTPUT
+          Write-Host "XoppiSetup.exe $env:V  SHA-256 $sha"
+
+      # Người dùng bấm XoppiSetup.exe trên máy sạch thì thấy gì, ở đây làm y vậy. Chỉ khác một chỗ: địa chỉ kho công
+      # khai được trỏ về bản mã vừa tải ở trên, để chắc chắn thử đúng commit sẽ phát hành.
+      - name: Cài thử bằng chính XoppiSetup.exe
+        shell: pwsh
+        timeout-minutes: 40
+        run: |
+          git checkout -q -B main $env:GITHUB_SHA
+          git config uploadpack.allowFilter true
+          git config uploadpack.allowAnySHA1InWant true
+          $here = "file:///" + $env:GITHUB_WORKSPACE.Replace("\", "/")
+          git config --global "url.$here.insteadOf" "https://github.com/$env:KHO_PHAT_HANH.git"
+          $p = Start-Process dist\XoppiSetup.exe -ArgumentList "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART" -PassThru
+          $null = $p.Handle
+          if (-not $p.WaitForExit(35 * 60000)) { taskkill /PID $p.Id /T /F; throw "Cài thử quá 35 phút chưa xong." }
+          $log = Join-Path $env:LOCALAPPDATA "Programs\Xoppi\install.log"
+          $text = if (Test-Path $log) { Get-Content $log -Raw } else { "" }
+          Write-Host $text
+          if ($p.ExitCode -ne 0 -or -not $text -or $text.Contains("[LOI]")) { throw "Cài thử báo lỗi, mã $($p.ExitCode). Xem nhật ký ở trên." }
+          $co = git -C (Join-Path $env:USERPROFILE "Xoppi") rev-parse HEAD
+          if ($co -ne $env:GITHUB_SHA) { throw "Bản vừa cài là $co, không phải commit đang phát hành." }
+
+      - name: Mở Xoppi vừa cài và hỏi số phiên bản
+        shell: pwsh
+        timeout-minutes: 10
+        run: |
+          $dir = Join-Path $env:USERPROFILE "Xoppi"
+          Start-Process wscript.exe -ArgumentList "//nologo `"$dir\start-javis.vbs`"" -WorkingDirectory $dir
+          $r = $null
+          for ($i = 0; $i -lt 90 -and -not $r; $i++) {
+            Start-Sleep -Seconds 2
+            try { $r = Invoke-RestMethod http://127.0.0.1:7790/version -TimeoutSec 10 } catch { }
+          }
+          if (-not $r) { Get-Content "$dir\server\javis.log" -Tail 80 -ErrorAction SilentlyContinue; throw "Xoppi cài xong nhưng không mở được." }
+          if ($r.current -ne $env:V) { throw "Xoppi vừa cài tự báo là $($r.current), không phải $env:V." }
+          Write-Host "Xoppi $($r.current) đã chạy."
+          & "$dir\stop-javis.bat"
+
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: XoppiSetup
+          path: dist/XoppiSetup.exe
+          if-no-files-found: error
+
+  phat-hanh:
+    name: 3. Đăng Release
+    needs: [kiem-tra, dung-va-thu]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # Chỉ việc này được ghi, và nó không chạy mã nào tải từ nơi khác.
+    permissions:
+      contents: write
+      actions: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      V: ${{ needs.kiem-tra.outputs.v }}
+      SHA256: ${{ needs.dung-va-thu.outputs.sha256 }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Lấy file cài đã thử và viết lời giới thiệu
+        run: |
+          gh run download "$GITHUB_RUN_ID" -n XoppiSetup -D file
+          echo "$SHA256  file/XoppiSetup.exe" | sha256sum -c -
+          python3 tools/xoppi_notes.py "$V" file/XoppiSetup.exe > loi-gioi-thieu.md
+          cat loi-gioi-thieu.md
+      - name: Tạo tag và Release
+        if: github.repository == 'Mrxoppi/xoppi-release'
+        run: |
+          gh release create "v$V" file/XoppiSetup.exe --target "$GITHUB_SHA" --title "Xoppi $V" --notes-file loi-gioi-thieu.md --latest
+          { echo "### Đã phát hành Xoppi $V"; echo; echo "- Trang bản này: https://github.com/$GH_REPO/releases/tag/v$V"
+            echo "- Link tải cố định: https://github.com/$GH_REPO/releases/latest/download/XoppiSetup.exe"; } >> "$GITHUB_STEP_SUMMARY"
+      - name: Chạy khô, không tạo gì
+        if: github.repository != 'Mrxoppi/xoppi-release'
+        run: |
+          { echo "### Chạy khô: chưa đăng gì"; echo; echo "Ở kho công khai, lượt này sẽ tạo v$V kèm XoppiSetup.exe với lời giới thiệu:"; echo; cat loi-gioi-thieu.md; } >> "$GITHUB_STEP_SUMMARY"

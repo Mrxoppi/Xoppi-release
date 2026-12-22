@@ -44,6 +44,11 @@ LY_DO = ("heart", "work", "load", "manual")
 HANH_DONG = ("opened", "later", "dismiss", "never", "done")
 
 
+def _asks() -> bool:
+    import xoppi
+    return xoppi.STAR_NUDGE
+
+
 def moc_tiep(n: int) -> int:
     """Mốc tròn kế tiếp, LỚN HƠN hẳn n. Bước to dần theo quy mô để mốc luôn trong tầm với:
     286 → 300, 1.240 → 1.500, 7.300 → 8.000, 23.000 → 25.000."""
@@ -98,6 +103,8 @@ def chon_khoanh_khac(st: dict, ly_do: str, dung: dict, phien_ban: str, now: floa
 
     kind: heart | work | milestone (n = số lượt) | anniversary (n = số ngày) | update | manual.
     `manual` (người dùng tự mở từ trang Cập nhật hay nút sao ở góc) luôn có."""
+    if not _asks():   # Xoppi never asks for a star on Javis OS's repository (xoppi.STAR_NUDGE)
+        return None
     if ly_do == "manual":
         return ("manual", 0)
     if _con_cho(st, now):

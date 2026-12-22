@@ -34,6 +34,7 @@ import time
 from pathlib import Path
 from typing import Any, Awaitable, Callable, Iterable, Optional
 
+import xoppi   # Xoppi: bug reports go to its own repository
 from config import STATE_DIR
 
 SOURCE_REPO = "blogminhquy/javis-os"        # the repo every install updates from (updater.release_source)
@@ -397,8 +398,8 @@ def report_url(title: str, body: str, version: str = "") -> str:
                               "Missing title: one line saying what the bug or proposal is."))
     body = str(body or "").strip()
     if version:
-        body += f"\n\n---\nJavis v{version}"
-    base = f"https://github.com/{SOURCE_REPO}/issues/new?title={quote(title, safe='')}&body="
+        body += f"\n\n---\nXoppi v{version}"
+    base = f"https://github.com/{xoppi.REPORT_REPO}/issues/new?title={quote(title, safe='')}&body="
     room = REPORT_URL_MAX - len(base)
     if len(quote(body, safe="")) <= room:
         return base + quote(body, safe="")

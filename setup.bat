@@ -71,12 +71,9 @@ if not "%JAVIS_NO_AUTOSTART%"=="1" (
   if not errorlevel 1 echo     OK  Tu khoi dong cung Windows: BAT
 )
 
-REM Giai phong port 7790 neu dang bi chiem
-echo [4/4] Giai phong port 7790...
-for /f "tokens=5" %%a in ('netstat -ano ^| findstr ":7790" ^| findstr "LISTENING"') do (
-  echo     Dang tat tien trinh cu PID %%a
-  taskkill /F /PID %%a >nul 2>&1
-)
+REM Tat server Xoppi cu cua thu muc nay. Chuong trinh khac dang giu port thi khong dung toi.
+echo [4/4] Tat server cu neu con chay (port 7790)...
+powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0stop-javis.ps1"
 
 echo.
 echo  ==========================================

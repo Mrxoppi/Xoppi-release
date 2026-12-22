@@ -156,22 +156,73 @@ Ok ((git --version) 2>&1)
 
 # ---------------------------------------------------------------- [B] ma nguon
 Step "B" "Tai Xoppi ve may"
-if (Test-Path (Join-Path $Dir ".git")) {
+# A clone is whole when git has written its index (the last thing a checkout does) and the files the
+# next steps run are there. git clone works in two parts, the history and then the files: a network
+# that drops in between leaves a folder with .git and nothing else, and Setup used to take that for
+# an installed Xoppi, so running it again could never help (1.1.1).
+function Test-Clone {
+  foreach ($f in @(".git\index", "install.ps1", "start-javis.vbs", "requirements.txt", "server\main.py")) {
+    if (-not (Test-Path (Join-Path $Dir $f))) { return $false }
+  }
+  return $true
+}
+# What only a person's own use puts there. With any of it, nothing in the folder is ever deleted.
+function Test-UserData {
+  foreach ($f in @(".env", "brains", "server\settings.json", "server\conversations.db", "server\.secret_key")) {
+    if (Test-Path (Join-Path $Dir $f)) { return $true }
+  }
+  return $false
+}
+# Finish a half-made clone in place, keeping what was already downloaded.
+function Repair-Clone {
+  # A git that was killed leaves its lock behind, and every later git then refuses to work.
+  Remove-Item (Join-Path $Dir ".git\index.lock") -Force -ErrorAction SilentlyContinue
+  git -C $Dir rev-parse --verify -q "refs/remotes/origin/$Branch" | Out-Null
+  if ($LASTEXITCODE -ne 0) { return }
+  if (Test-UserData) {
+    # Only bring back files that are missing; a file the person changed stays as it is.
+    if (-not (Test-Path (Join-Path $Dir ".git\index"))) { git -C $Dir reset -q }
+    $list = [IO.Path]::GetTempFileName()
+    [IO.File]::WriteAllLines($list, [string[]]@(git -C $Dir ls-files -d))
+    git -C $Dir checkout HEAD --pathspec-from-file=$list
+    Remove-Item $list -Force -ErrorAction SilentlyContinue
+  } else {
+    git -C $Dir checkout -q -f -B $Branch "origin/$Branch"
+  }
+}
+# A stalled download ends after a minute without data instead of hanging, and is tried again.
+$env:GIT_HTTP_LOW_SPEED_LIMIT = "1000"
+$env:GIT_HTTP_LOW_SPEED_TIME = "60"
+if (Test-Clone) {
   # Re-running the setup (repair, or after a failed step) must not touch an existing clone:
   # it holds the user's brain, and updates go through the Update button.
   Ok "Da co ban Xoppi o $Dir, giu nguyen (cap nhat bang nut Cap nhat trong app)"
 } else {
-  if ((Test-Path $Dir) -and (Get-ChildItem -Force $Dir | Select-Object -First 1)) {
+  if (-not (Test-Path (Join-Path $Dir ".git")) -and (Test-Path $Dir) -and (Get-ChildItem -Force $Dir | Select-Object -First 1)) {
     Err "Thu muc $Dir da co file nhung khong phai ban Xoppi tai bang git."
     Line "    Doi ten hoac chuyen thu muc do di cho khac, roi chay lai XoppiSetup.exe."
     Finish 1
   }
   # blob:none = every commit, file contents fetched only when needed. The updater merges and
   # rolls back on this history, which a --depth clone can refuse to do.
-  Line "    Dang tai ma nguon Xoppi (1-2 phut)..."
-  git clone --filter=blob:none --branch $Branch $Repo $Dir
-  if ($LASTEXITCODE -ne 0 -or -not (Test-Path (Join-Path $Dir "install.ps1"))) {
-    Err "Khong tai duoc Xoppi tu $Repo (kiem tra mang Internet)."
+  for ($try = 1; $try -le 3 -and -not (Test-Clone); $try++) {
+    if ($try -gt 1) { Line "    Mang bi ngat, thu lai lan $try..."; Start-Sleep -Seconds (5 * $try) }
+    if (Test-Path (Join-Path $Dir ".git")) {
+      Line "    Lan tai truoc chua xong, dang tai not..."
+      Repair-Clone
+      if (-not (Test-Clone) -and -not (Test-UserData)) {
+        # Nothing of the person's is in there and it cannot be finished: start clean.
+        git -C $Dir rev-parse --verify -q "refs/remotes/origin/$Branch" | Out-Null
+        if ($LASTEXITCODE -ne 0) { Remove-Item $Dir -Recurse -Force -ErrorAction SilentlyContinue }
+      }
+    }
+    if (-not (Test-Path (Join-Path $Dir ".git"))) {
+      Line "    Dang tai ma nguon Xoppi (1-2 phut)..."
+      git clone --filter=blob:none --branch $Branch $Repo $Dir
+    }
+  }
+  if (-not (Test-Clone)) {
+    Err "Khong tai duoc Xoppi tu $Repo. Kiem tra mang Internet roi chay lai XoppiSetup.exe, phan da tai duoc giu lai."
     Finish 1
   }
   Ok "Da tai ve $Dir"

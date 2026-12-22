@@ -52,13 +52,19 @@
   // Xoppi (Tamratdoi studio): the app's name in every UI string is Xoppi. Done here, on the loaded dictionaries, and
   // not in the JSON files, so strings Javis OS adds later are covered and merging its releases stays easy (XOPPI.md).
   // Only the product name changes: lowercase words (urls, javis-cli, .javis) and JAVIS_ variables are left alone.
+  // 1.1.1: names of files and folders on disk (Javis/, "JAVIS OS.bat") stay, so does the GitHub App "Javis OS" (its real
+  // name on GitHub, keys gh.*), and the port in an address is this page's own. The words are written Javi[s] here
+  // because xoppi.brand_script rewrites them in every served script, this one included.
   function _xoppi(tu) {
-    var out = {};
+    var out = {}, cong = (typeof location !== "undefined" && location.port) || "7790";
     for (var k in tu) {
       if (!Object.prototype.hasOwnProperty.call(tu, k)) continue;
       var v = tu[k];
       out[k] = (typeof v === "string")
-        ? v.replace(/Javis OS/g, "Xoppi").replace(/JAVIS OS/g, "XOPPI").replace(/\bJavis\b/g, "Xoppi")
+        ? (k.indexOf("gh.") === 0 ? v.replace(/Javi[s] OS/g, "\u0001") : v)
+            .replace(/Javi[s] OS(?!\.\w|[\\/])/g, "Xoppi").replace(/JAVI[S] OS(?!\.\w|[\\/])/g, "XOPPI")
+            .replace(/(^|[^\w\\/.-])Javi[s](?!\.\w|[\w\\/-])/g, "$1Xoppi").replace(/\u0001/g, "Javi" + "s OS")
+            .replace(/(localhost|127\.0\.0\.1):777[7]/g, "$1:" + cong)
         : v;
     }
     return out;

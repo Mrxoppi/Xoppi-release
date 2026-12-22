@@ -16,8 +16,7 @@ Set fso = CreateObject("Scripting.FileSystemObject")
 Set sh = CreateObject("WScript.Shell")
 root = fso.GetParentFolderName(WScript.ScriptFullName)
 
-port = sh.ExpandEnvironmentStrings("%JAVIS_PORT%")
-If port = "%JAVIS_PORT%" Or port = "" Then port = "7790"
+port = ReadPort()
 url = "http://127.0.0.1:" & port
 
 If ServerUp() Then
@@ -57,3 +56,23 @@ Sub OpenWindow()
   Next
   sh.Run url, 1, False
 End Sub
+
+' JAVIS_PORT: the environment first, then .env (install.ps1 writes it there when 7790 is taken), then 7790.
+Function ReadPort()
+  Dim v, f, line
+  v = sh.ExpandEnvironmentStrings("%JAVIS_PORT%")
+  If v = "%JAVIS_PORT%" Then v = ""
+  If v = "" And fso.FileExists(root & "\.env") Then
+    On Error Resume Next
+    Set f = fso.OpenTextFile(root & "\.env", 1)
+    Do While Err.Number = 0 And Not f.AtEndOfStream
+      line = Trim(f.ReadLine)
+      If Left(line, 10) = "JAVIS_PORT" And InStr(line, "=") > 0 Then v = Trim(Replace(Replace(Mid(line, InStr(line, "=") + 1), """", ""), "'", ""))
+    Loop
+    f.Close
+    Err.Clear
+    On Error GoTo 0
+  End If
+  If Not IsNumeric(v) Then v = "7790"
+  ReadPort = v
+End Function

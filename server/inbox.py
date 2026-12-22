@@ -39,6 +39,7 @@ from pathlib import Path
 
 from config import STATE_DIR
 import identity
+import xoppi
 from notice_text import plain_links  # a title keeps a markdown link's words only (22/11/2026)
 
 STORE = STATE_DIR / "inbox.json"
@@ -214,7 +215,7 @@ def add(text: str, *, kind: str = "answer", session_id: str = "", brain: str = "
         "session_id": str(session_id or ""),
         "brain": str(brain or ""),
         "source": str(source or ""),
-        "label": str(label or "")[:MAX_TITLE],
+        "label": xoppi.server_text(str(label or ""))[:MAX_TITLE],   # Xoppi: "Javis Store" and the like
         # KÊNH của hội thoại đích ("web", "telegram", "agent:<slug>", "workflow:<slug>"...).
         # Có nó thì lúc bấm vào mẩu thư, dashboard mở ĐÚNG TRANG chứa hội thoại đó: hội thoại
         # của một trợ lý phải mở ở trang Cộng sự, không phải đổ vào khung chat của bộ não

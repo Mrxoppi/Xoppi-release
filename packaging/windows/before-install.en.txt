@@ -20,7 +20,7 @@ PRIVACY
 
 Xoppi runs on your own computer. It does not transfer information to other networked systems unless you ask it to. For example, the AI provider you choose receives the messages you send it, and a connection you add (Telegram, Zalo, Google and so on) exchanges data with that service. Xoppi sends no install count and no usage data, to Tamratdoi studio or to Javis OS.
 
-On its own, Xoppi only downloads public files from PyPI and the AI tools' vendors, and keeps the AI command-line tools up to date through their vendors' own updaters. It looks for a Xoppi update only after Tamratdoi studio sets an update source. Details: PRIVACY.md in the Xoppi folder.
+On its own, Xoppi only downloads public files: it asks GitHub (github.com/Mrxoppi/xoppi-release) every six hours whether a new Xoppi is out, reads the Store catalog from Javis OS's server (git.javisos.com) when you open Xoppi, checks PyPI, and keeps the AI command-line tools up to date through their vendors' own updaters. These downloads send nothing about you; the server sees your IP address, as with any download. An update is installed only when you press Update. Details: PRIVACY.md in the Xoppi folder.
 
 REMOVING IT
 

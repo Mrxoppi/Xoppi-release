@@ -83,7 +83,7 @@ def destination(address: str, root: str, current_key, brain_keys, sessions, goal
 
 async def send(brain: str, target: str, message: str):
     turn = turn_context.current() or {}
-    sender = turn.get("assistant") or "Javis"
+    sender = turn.get("assistant") or "Xoppi"
     text = localefmt.chu(f"Thông báo từ {sender}", f"Notice from {sender}") + "\n\n" + message
     dedup = ""
     if turn.get("message_id"):

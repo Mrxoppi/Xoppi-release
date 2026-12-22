@@ -20,6 +20,7 @@ from datetime import datetime, timedelta, timezone, tzinfo
 
 import config as cfgmod
 import lang_registry
+import xoppi
 
 
 # Múi giờ dùng khi cấu hình trống hoặc hỏng. Việt Nam không có giờ mùa hè nên UTC+7 là hằng
@@ -140,6 +141,7 @@ def chu(vi: str, en: str, **bien) -> str:
     `bien` chỉ được thay khi có truyền, nên chữ chứa dấu ngoặc nhọn vẫn an toàn.
     """
     s = lang_registry.chon_ban_dich(ngon_ngu_giao_dien(), {"vi": vi, "en": en})
+    s = xoppi.server_text(s)   # Xoppi: the product name in every sentence the server writes (XOPPI.md)
     if bien:
         try:
             return s.format(**bien)
@@ -150,7 +152,7 @@ def chu(vi: str, en: str, **bien) -> str:
 
 def reply_text(vi: str, en: str) -> str:
     """Text included in a reply or model prompt, independent of dashboard labels."""
-    return lang_registry.chon_ban_dich(ngon_ngu_tra_loi(), {"vi": vi, "en": en})
+    return xoppi.server_text(lang_registry.chon_ban_dich(ngon_ngu_tra_loi(), {"vi": vi, "en": en}))
 
 
 def ngon_ngu_tra_loi() -> str:

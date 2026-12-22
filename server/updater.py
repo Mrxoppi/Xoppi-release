@@ -543,12 +543,12 @@ def chan_doan_pull_hong(loi: str, nhanh: str = "", theo_doi: str = "",
                     "The release branch history and the current branch have diverged, so Git could not "
                     "merge. Your commits are still on the current branch; see update.log to fix it by hand.")
     if "unrelated histories" in thap:
-        return _chu("Nhánh phát hành đã chuyển sang lịch sử git mới (git.javisos.com) và máy này có commit riêng "
-                    "hoặc đang ở bản cũ hơn 0.671.4, nên updater không tự chuyển. Commit riêng giữ nguyên. Chuyển "
+        return _chu("Nhánh phát hành đã chuyển sang lịch sử git mới và máy này có commit riêng "
+                    "hoặc bản đang cài không còn trong lịch sử đó, nên updater không tự chuyển. Commit riêng giữ nguyên. Chuyển "
                     f"bằng tay: git fetch {remote} {branch}, rồi git rebase --onto FETCH_HEAD <commit gốc> nếu có "
                     "commit riêng, hoặc git checkout -B main FETCH_HEAD nếu không có.",
-                    "The release branch moved to a new git history (git.javisos.com) and this machine has its own "
-                    "commits or runs a release older than 0.671.4, so the updater does not switch by itself. Your "
+                    "The release branch moved to a new git history and this machine has its own "
+                    "commits or runs a release that history does not hold, so the updater does not switch by itself. Your "
                     f"commits are kept. Switch by hand: git fetch {remote} {branch}, then git rebase --onto FETCH_HEAD "
                     "<base commit> if you have your own commits, or git checkout -B main FETCH_HEAD if not.")
     if "you are not currently on a branch" in thap or nhanh == "HEAD":

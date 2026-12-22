@@ -35,7 +35,7 @@ Err.Clear
 On Error GoTo 0
 
 ' Chạy server ẩn (0 = cửa sổ ẩn, False = không chờ). Output -> server\javis.log
-sh.Run "cmd /c cd /d """ & root & """ && .venv\Scripts\python.exe """ & root & "\server\main.py"" > server\javis.log 2>&1", 0, False
+sh.Run "cmd /c cd /d """ & root & """ && .venv\Scripts\python.exe """ & root & "\server/main.py"" > server\javis.log 2>&1", 0, False
 
 ' 0.306.0: /open = cho server len roi MO dashboard (luc dang nhap may, luc cai xong). Chu repo 24/10/2026:
 ' "cai javis tren win hoac mac thi cai khoi dong cung trinh duyet". Khong co /open (nut Cap nhat, start-javis.bat)
@@ -47,8 +47,7 @@ End If
 
 Sub MoDashboard()
   Dim port, url, i, http, ok, cands, c
-  port = sh.ExpandEnvironmentStrings("%JAVIS_PORT%")
-  If port = "%JAVIS_PORT%" Or port = "" Then port = "7790"
+  port = ReadPort()
   url = "http://127.0.0.1:" & port
   ok = False
   For i = 1 To 60
@@ -77,3 +76,23 @@ Sub MoDashboard()
   Next
   sh.Run url, 1, False
 End Sub
+
+' JAVIS_PORT: the environment first, then .env (install.ps1 writes it there when 7790 is taken), then 7790.
+Function ReadPort()
+  Dim v, f, line
+  v = sh.ExpandEnvironmentStrings("%JAVIS_PORT%")
+  If v = "%JAVIS_PORT%" Then v = ""
+  If v = "" And fso.FileExists(root & "\.env") Then
+    On Error Resume Next
+    Set f = fso.OpenTextFile(root & "\.env", 1)
+    Do While Err.Number = 0 And Not f.AtEndOfStream
+      line = Trim(f.ReadLine)
+      If Left(line, 10) = "JAVIS_PORT" And InStr(line, "=") > 0 Then v = Trim(Replace(Replace(Mid(line, InStr(line, "=") + 1), """", ""), "'", ""))
+    Loop
+    f.Close
+    Err.Clear
+    On Error GoTo 0
+  End If
+  If Not IsNumeric(v) Then v = "7790"
+  ReadPort = v
+End Function

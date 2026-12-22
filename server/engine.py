@@ -1714,7 +1714,7 @@ async def single_tool_plan(provider, api_key, model, messages, reasoning, tool_s
     headers = {"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"}
     headers.update(provider_presets.session_headers(url))
     if provider == "openrouter":
-        headers.update({"HTTP-Referer": "http://localhost:7777", "X-Title": "Javis OS"})
+        headers.update({"HTTP-Referer": "http://localhost:7777", "X-Title": "Xoppi"})
     payload = {
         "model": actual_model, "messages": list(messages), "tools": [tool_spec],
         "tool_choice": {"type": "function", "function": {"name": fn}},
@@ -1773,7 +1773,7 @@ async def _openrouter_stream_once(api_key, model, messages, reasoning="off", fas
         "Authorization": f"Bearer {api_key}",
         "Content-Type": "application/json",
         "HTTP-Referer": "http://localhost:7777",
-        "X-Title": "Javis OS",
+        "X-Title": "Xoppi",
     }
     if _is_claude_model(model):
         messages = _or_mark_system(messages)   # cache system ~26k cho model Claude qua OpenRouter
@@ -3107,7 +3107,7 @@ async def gemini_chat_with_mcp(api_key, model, messages, reasoning, mcp_tools, m
 
 async def openrouter_chat_with_mcp(api_key, model, messages, reasoning, mcp_tools, mcp_route):
     headers = {"Authorization": f"Bearer {api_key}", "Content-Type": "application/json",
-               "HTTP-Referer": "http://localhost:7777", "X-Title": "Javis OS"}
+               "HTTP-Referer": "http://localhost:7777", "X-Title": "Xoppi"}
     extra = {}
     if reasoning not in (None, "", "off"):
         extra["reasoning"] = {"effort": api_effort(reasoning)}

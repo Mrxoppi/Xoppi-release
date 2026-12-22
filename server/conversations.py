@@ -3076,7 +3076,7 @@ def inbox_message(row: dict) -> dict:
     send in the chat turn of an account that is not the owner keeps that person's stored name (C6): a staff member
     asked for it, and the inbox says who."""
     if is_tool_message(row) and not sent_by_account(row):
-        return dict(row, sender_type="ai", sender_name="Javis")
+        return dict(row, sender_type="ai", sender_name="Xoppi")
     return row
 
 

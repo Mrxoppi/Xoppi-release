@@ -1073,14 +1073,16 @@
   }
   function installCountFoot(s) {
     const on = s.install_ping !== false;
-    const ver = appVersion();
+    let x = {};   // Xoppi: its own number, and no switch for a count it never sends (xoppi.page_info)
+    try { x = JSON.parse(document.getElementById("javis-fresh").textContent).xoppi || {}; } catch (e) { /* noop */ }
+    const ver = x.version || appVersion();
     return `<div class="settings-foot" data-settings-section="general">
-      <div class="settings-foot-row">
+      ${x.install_count === false ? "" : `<div class="settings-foot-row">
         <span class="settings-foot-lbl" id="setInstallCountLbl">${esc(t("settings.install_count"))}${infoBtn()}</span>
         <button type="button" class="ic-sw" id="setInstallCount" role="switch" aria-checked="${on}"
           aria-labelledby="setInstallCountLbl"><span class="ic-tr"><span class="ic-kn"></span></span></button>
       </div>
-      ${infoBody(esc(t("settings.install_count_info")))}
+      ${infoBody(esc(t("settings.install_count_info")))}`}
       ${ver ? `<div class="settings-foot-ver">Javis OS v${esc(ver)}</div>` : ""}
     </div>`;
   }

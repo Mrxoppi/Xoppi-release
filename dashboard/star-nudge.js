@@ -218,6 +218,7 @@
 
   /** Một khoảnh khắc vui vừa tới. Đợi một nhịp cho người dùng đọc xong, rồi mới hỏi server. */
   function moment(lyDo) {
+    if (tatXin()) return;
     if (!DOI.hasOwnProperty(lyDo) || the) return;
     if (lyDo === "manual") { clearTimeout(cho); return hoi("manual"); }
     if (lanHoi[lyDo] && Date.now() - lanHoi[lyDo] < NGHI_HOI) return;
@@ -242,7 +243,12 @@
   // Nút "Tặng sao" luôn có sẵn ở chân thanh bên trái: ai muốn tặng sao lúc nào cũng tìm được.
   // Là một HÀNG RIÊNG trải hết bề ngang dưới số phiên bản và nút thu/mở (chủ repo 25/10: nhét
   // vào cột phiên bản thì chữ "Give a star" bị gãy làm hai dòng). Thanh thu gọn chỉ còn ngôi sao.
+  // Xoppi: no star is asked for (xoppi.STAR_NUDGE), so neither the button, the card nor the questions to the server.
+  function tatXin() {
+    try { return JSON.parse(document.getElementById("javis-fresh").textContent).xoppi.star === false; } catch (e) { return false; }
+  }
   function ganNutGoc() {
+    if (tatXin()) return;
     var chan = document.querySelector(".rail-foot");
     if (!chan || chan.querySelector(".rf-star")) return;
     var b = document.createElement("button");
@@ -270,6 +276,7 @@
 
   /** Thẻ "Ủng hộ Javis" cố định trên trang Cập nhật (console.js gắn nút bấm). */
   function theUngHo() {
+    if (tatXin()) return "";
     return '<div class="sn-ho"><div class="sn-lv">' + linhVat("vui") + "</div>"
       + '<div class="sn-ho-chu"><b>' + esc(t("star.support_title")) + "</b><span>" + esc(t("star.support_body")) + "</span></div>"
       + '<button type="button" class="sn-go">' + ic("star") + " " + esc(t("star.go")) + "</button></div>";

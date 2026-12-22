@@ -1,6 +1,6 @@
 # Xoppi · sản phẩm của Tamratdoi studio
 
-Xoppi là trợ lý AI cá nhân cho công việc và cuộc sống, do Tamratdoi studio phát triển trên nền [Javis OS](https://github.com/blogminhquy/javis-os) (giấy phép MIT, © Nguyễn Minh Quý). Những chỗ Xoppi khác Javis OS, cách chạy Xoppi cạnh Javis trên cùng máy và cách gộp bản mới nằm trong [XOPPI.md](XOPPI.md).
+Xoppi là trợ lý AI cá nhân cho công việc và cuộc sống, do Tamratdoi studio phát triển trên nền [Javis OS](https://github.com/blogminhquy/javis-os) (giấy phép MIT, © Nguyễn Minh Quý). Có gì mới ở từng bản: [XOPPI-CHANGELOG.md](XOPPI-CHANGELOG.md). Xoppi chạy được cạnh Javis OS trên cùng một máy: mỗi bên một thư mục, một cổng (Xoppi 7790, Javis OS 7777).
 
 Phần dưới đây là tài liệu gốc của Javis OS: mọi chỗ ghi "Javis" áp dụng cho Xoppi, trừ tên thư mục, lệnh và công cụ.
 
