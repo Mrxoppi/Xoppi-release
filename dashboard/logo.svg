@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <!-- Logo Xoppi (Tamratdoi studio): chữ X mỉm cười. Vàng nắng #F2B33D, xanh rêu #1F5C4A, san hô #EF7B62. -->
+  <circle cx="256" cy="256" r="236" fill="#F2B33D"/>
+  <path d="M150 128 Q262 222 362 326" stroke="#1F5C4A" stroke-width="52" stroke-linecap="round" fill="none"/>
+  <path d="M362 128 Q250 222 150 326" stroke="#1F5C4A" stroke-width="52" stroke-linecap="round" fill="none"/>
+  <path d="M186 386 Q256 440 326 386" stroke="#EF7B62" stroke-width="30" stroke-linecap="round" fill="none"/>
+</svg>

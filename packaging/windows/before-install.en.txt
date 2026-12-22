@@ -1,0 +1,27 @@
+Xoppi Setup: what this installer does
+
+Xoppi is a product of Tamratdoi studio, built on Javis OS (open source, MIT license, copyright Nguyen Minh Quy). The full license text is in the LICENSE file of the Xoppi folder. Personal use is free.
+
+CHANGES ON THIS COMPUTER
+
+1. Downloads the Xoppi source code from GitHub into the folder "Xoppi" inside your user folder. Your notes, memory and settings are kept in that folder too.
+
+2. Downloads and installs whatever Windows is missing, in the same run, from each maker's official source: Git, Python, Node.js and the Microsoft Visual C++ Redistributable (through winget, or from git-scm.com, python.org, nodejs.org and aka.ms). Windows may ask for permission once.
+
+3. Installs the Python libraries Xoppi needs, inside the Xoppi folder.
+
+4. If the option on the next page stays ticked: installs four AI command-line tools from their own vendors: Claude Code (Anthropic), Codex (OpenAI), Antigravity CLI (Google) and Grok Build (xAI). They are separate products with their own licenses and privacy policies. Xoppi also works without them, with an API key.
+
+5. If the option on the next page stays ticked: starts Xoppi when you sign in to Windows.
+
+6. Adds Xoppi to the Start menu and, if ticked, to the Desktop.
+
+PRIVACY
+
+Xoppi runs on your own computer. It does not transfer information to other networked systems unless you ask it to. For example, the AI provider you choose receives the messages you send it, and a connection you add (Telegram, Zalo, Google and so on) exchanges data with that service. Xoppi sends no install count and no usage data, to Tamratdoi studio or to Javis OS.
+
+On its own, Xoppi only downloads public files from PyPI and the AI tools' vendors, and keeps the AI command-line tools up to date through their vendors' own updaters. It looks for a Xoppi update only after Tamratdoi studio sets an update source. Details: PRIVACY.md in the Xoppi folder.
+
+REMOVING IT
+
+Windows Settings, Apps, "Xoppi", Uninstall. Your Xoppi folder (notes, memory, settings) is kept until you delete it yourself. Git, Python and Node.js are separate programs: remove them from the same Apps list if you no longer need them.

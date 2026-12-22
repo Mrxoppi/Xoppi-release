@@ -1,0 +1,18 @@
+/* Xoppi (Tamratdoi studio): "Chữ X mỉm cười" - vàng nắng #F2B33D, xanh rêu #1F5C4A, trắng ngà #FBF7EE, san hô #EF7B62.
+   Served after the bundled stylesheets when the owner has no theme of their own (main._brand_theme_file). */
+:root {
+  --accent: #F2B33D;
+  --accent-ink: #F7C969;
+  --accent-solid: #2E7D66;
+  --accent-wash: rgba(242, 179, 61, 0.08);
+  --accent-line: rgba(242, 179, 61, 0.32);
+  --accent-ring: 0 0 18px rgba(242, 179, 61, 0.20);
+}
+:root[data-theme="light"] {
+  --accent: #1F5C4A;
+  --accent-ink: #1F5C4A;
+  --accent-solid: #1F5C4A;
+  --accent-wash: rgba(31, 92, 74, 0.07);
+  --accent-line: rgba(31, 92, 74, 0.32);
+  --accent-ring: 0 0 0 3px rgba(31, 92, 74, 0.14);
+}
