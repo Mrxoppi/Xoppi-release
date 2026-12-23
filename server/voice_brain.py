@@ -29,6 +29,7 @@ import winproc         # lệnh con câm lặng trên Windows (canary test_windo
 import localefmt
 import nghe_sua
 import phien_am
+import xoppi
 
 MARKER = "JAVIS_ASK_MAIN:"
 # Đường TẮT cho việc chỉ đụng tới giao diện: bộ não giọng tự phát, server gọi thẳng dashboard,
@@ -445,7 +446,7 @@ def seed_text(history: List[dict], text: str, with_prompt: bool = True, system: 
     if h:
         parts.append("[MẤY LƯỢT GẦN NHẤT TRONG PHIÊN NÀY]")
         for x in h:
-            ai = "Javis" if x.get("role") == "assistant" else "Người dùng"
+            ai = xoppi.server_text("Javis") if x.get("role") == "assistant" else "Người dùng"
             parts.append(f"{ai}: {str(x.get('content'))[:1500]}")
     parts.append("[NGƯỜI DÙNG VỪA NÓI]\n" + str(text or ""))
     return "\n\n".join(parts)

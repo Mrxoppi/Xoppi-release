@@ -11,6 +11,8 @@ Pure functions, no I/O: main.py reads the files and passes the text in.
 from __future__ import annotations
 import os
 
+import xoppi
+
 # Every voice prompt opens with this clause (voice_live.SYSTEM_PROMPT, GPT_LIVE_PROMPT,
 # CHATGPT_LIVE_PROMPT, voice_brain.SYSTEM_PROMPT); test_voice_persona.py keeps them in step.
 OPENING = "Bạn là Xoppi, trợ lý cá nhân,"
@@ -68,10 +70,11 @@ def identity_block(name: str, role: str = "", body: str = "", memory: str = "") 
     """Who the partner is, for a call model: the Javis context, the partner's role and its own instructions."""
     name = str(name or "").strip() or "cộng sự"
     role = str(role or "").strip()
+    who, name = name, "\0"   # Xoppi: the owner's own words (name, role) are put in last, unbranded
     parts = [
         "# Bạn là ai trong cuộc gọi này",
         f"Bạn là **{name}**, một cộng sự (trợ lý chuyên trách) trong Javis OS, hệ trợ lý AI cá nhân của chủ."
-        + (f" Vai trò: {role}." if role else ""),
+        + (" Vai trò: \1." if role else ""),
         "Javis là hệ thống bạn đang chạy bên trong, không phải tên của bạn. Chủ đang gọi thoại riêng với bạn "
         "từ khung chat của bạn trên dashboard. Mọi chỗ ở trên nói 'Javis' là nói về chính bạn trong vai này.",
         f"Khi được hỏi bạn là ai, trả lời bạn là {name}, cộng sự trong Javis của chủ, và nói ngắn vai của mình. "
@@ -83,6 +86,7 @@ def identity_block(name: str, role: str = "", body: str = "", memory: str = "") 
         f"({name}) làm tiếp với đủ công cụ của Javis, nên kết quả trả về là của bạn, thuật lại như lời mình.",
         ALWAYS_ON,
     ]
+    parts = [xoppi.server_text(p).replace("\1", role).replace("\0", who) for p in parts]
     if str(body or "").strip():
         parts += ["", "# Hướng dẫn riêng của bạn (file cộng sự)", _cut(_priority_body(body), BODY_CHARS)]
     if str(memory or "").strip():
@@ -98,7 +102,7 @@ def apply(base: str, name: str, block: str) -> str:
     base = str(base or "")
     name = str(name or "").strip() or "cộng sự"
     block = str(block or "").strip()
-    head = f"Bạn là {name}, một cộng sự của chủ trong Javis,"
+    head = f"Bạn là {name}, một cộng sự của chủ trong " + xoppi.server_text("Javis") + ","
     if OPENING in base:
         out = base.replace(OPENING, head, 1)
         # Front-load the partner identity: ChatGPT Live reads this realtime prompt on every turn.

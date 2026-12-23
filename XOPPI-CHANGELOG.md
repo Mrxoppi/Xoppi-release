@@ -2,6 +2,15 @@
 
 Bản mới nhất ở trên cùng. Xem ngay trong app tại **Cài đặt → Cập nhật**.
 
+## [1.1.2] - 2026-12-23
+### Sửa lỗi
+- **Menu không còn bị trống khi trình duyệt có tiện ích ghi đè lên trang.** Trước đây một tiện ích lấy mất hàm dịch chữ của Xoppi thì menu trống và chữ hiện thành mã.
+- **Menu vẫn không hiện thì Xoppi nói rõ** trên đầu trang, kèm nút Tải lại và dòng thông tin để chụp gửi người hỗ trợ.
+- **Chạy bộ cài mới trên máy đã có Xoppi thì lên bản mới.** Trước đây bộ cài giữ nguyên bản cũ. Ghi chú, cài đặt và tệp bạn đã sửa vẫn giữ nguyên.
+- **Cộng sự tự giới thiệu là cộng sự trong Xoppi.** Trước đây cộng sự, nhóm và cuộc gọi thoại vẫn nói tên Javis.
+- **Màn hình thiết lập lần đầu ghi tên Xoppi** ở góc trên bên trái.
+- **Nút Hướng dẫn mở trang của Xoppi,** không còn mở trang của Javis.
+
 ## [1.1.1] - 2026-12-22
 ### Sửa lỗi
 - **Rớt mạng lúc cài không còn làm kẹt bộ cài.** Bộ cài tự thử lại, chạy lại thì tải nốt phần còn thiếu.

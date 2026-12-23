@@ -62,6 +62,7 @@ import chatbot_store
 import conversations
 import localefmt
 import steer_inbox
+import xoppi
 
 CONTEXT_PREFIX = "[CUSTOMER CHAT:"     # listed in share_render.KHOI_NGU_CANH and dashboard/app.js _KHOI_NGU_CANH
 REPLY_FENCE = "customer-reply"
@@ -387,7 +388,7 @@ def context_block(conv: dict, msgs: List[dict], profile: str, rules: List[str], 
         "group chat" if (conv or {}).get("chat_type") == "group" else "private chat")
     head = (f"{CONTEXT_PREFIX} {name} | {channel} {kind} | bot \"{agent.get('bot_name') or ''}\" speaks as you to "
             f"this customer | inbox chat #{(conv or {}).get('id')}")
-    lines = [head, _HOW_TO_ANSWER,
+    lines = [head, xoppi.server_text(_HOW_TO_ANSWER),
              "A rule card defaults to this chat only. Neither saving rules nor granting Full in a private chat "
              "changes who can teach the bot in groups. Only the owner settings in the reply policy panel do that."]
     try:

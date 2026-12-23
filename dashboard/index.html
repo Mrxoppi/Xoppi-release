@@ -98,6 +98,14 @@
        Giá trị cũ "dim" (tông tối-nhạt, gỡ ở 0.9.250) quy về tối; theme.js sẽ ghi đè lại.
        Chưa chọn gì thì SÁNG (2026-11-05; trước đó là "auto"). Chế độ "auto" (0.74.0) tính theo khung giờ "HH:MM-HH:MM", cùng quy tắc với lightAt() trong
        theme.js (vắt qua nửa đêm được, hai mốc trùng là tối): sửa một bên thì sửa cả bên kia. -->
+  <!-- Xoppi 1.1.2: the page's words. Every label goes through the global t(), one letter that any other program with a
+       script on this page (a browser extension, an antivirus) can take: its own "t" then empties the menu and prints
+       keys like star.title. So t is claimed here, before the app's scripts, and cannot be replaced; what tried is kept
+       for /client-errors. A dictionary script that did not run is loaded again, and a menu that still stays empty says
+       so on screen, in one line a person can photograph. dashboard/xoppi-guard.js holds the same code with its reasons;
+       it stands in the page because a guard that has to be downloaded can be lost like any other file. -->
+  <script id="xoppiGuard" data-reload="Tải lại"
+          data-say="Xoppi chưa hiện được đủ menu và chữ. Bấm Tải lại. Nếu vẫn vậy, chụp dòng chữ nhỏ bên dưới gửi người hỗ trợ. (The menu did not load: press the button.)">/*xoppi-guard*/</script>
   <script>(function(){try{var m=localStorage.getItem('javis.theme'),L=m!=='dark'&&m!=='dim';if(m==='auto'){var p=/^(\d{1,2}):(\d{2})-(\d{1,2}):(\d{2})$/.exec(localStorage.getItem('javis.theme.schedule')||'')||[0,6,0,18,0],a=p[1]*60+ +p[2],b=p[3]*60+ +p[4],d=new Date(),n=d.getHours()*60+d.getMinutes();L=a!==b&&(a<b?n>=a&&n<b:n>=a||n<b);}if(L)document.documentElement.setAttribute('data-theme','light');}catch(e){}})();</script>
 </head>
 <body>
@@ -802,7 +810,7 @@
                 <span class="rail-lbl" x-text="($store.nav.i18nTick, it.label)"></span>
                 <span class="rail-lock" x-show="it.locked" aria-hidden="true" x-html="it.locked ? $store.nav.lockIcon : ''"></span>
                 <span class="rail-dot" x-show="$store.nav.unread[it.id]" role="img"
-                      :aria-label="($store.nav.i18nTick, t('nav.unread'))" :title="($store.nav.i18nTick, t('nav.unread'))"></span>
+                      :aria-label="($store.nav.i18nTick, window.t('nav.unread'))" :title="($store.nav.i18nTick, window.t('nav.unread'))"></span>
               </button>
             </template>
           </div>
@@ -820,7 +828,7 @@
     <!-- ĐÁY cố định: nút thu/mở + version + tác giả -->
     <div class="rail-foot">
       <button class="rail-collapse-btn" @click="$store.nav.toggleCollapsed()"
-              :title="($store.nav.i18nTick, $store.nav.collapsed ? t('rail.expand') : t('rail.collapse'))"
+              :title="($store.nav.i18nTick, $store.nav.collapsed ? window.t('rail.expand') : window.t('rail.collapse'))"
               x-html="$store.nav.collapseIcon"></button>
       <div class="rf-meta">
         <div class="rf-ver" id="railVersion">v0.0.0</div>

@@ -26,6 +26,7 @@ from pathlib import Path
 from typing import Any, Callable, Dict, Optional
 
 import fastyaml
+import xoppi
 
 SLUG = "javis-core"
 CHANNEL = "agent:" + SLUG
@@ -88,11 +89,13 @@ def prompt_block(root: Any = None) -> str:
     skills come from that brain's Javis Core file (owner, 05/11/2026), else from the platform definition. Empty when
     there are no instructions at all."""
     if not root:
-        body = definition()["body"]
+        body = xoppi.server_text(definition()["body"])
         return f"\n\n# === {BLOCK_TITLE} ===\n{body}" if body else ""
     meta, body = read_core(root)
     if not body:
         return ""
+    if meta.get("seed_sha") == _sha(body):   # Xoppi: the app's own text; one the owner edited is theirs, kept as is
+        body = xoppi.server_text(body)
     sk = [str(x) for x in (meta.get("skills") or []) if str(x).strip()]
     extra = f"\n\nSkills assigned to you to use first: {', '.join(sk)}." if sk else ""
     return f"\n\n# === {BLOCK_TITLE} ===\n{body}{extra}" + identity_block(root)

@@ -45,6 +45,7 @@ import bot_split
 import stt
 import localefmt
 import voice_note
+import xoppi
 from bot_gateway import HangLuot, dong_vet, ten_tool, trace_wanted
 
 
@@ -78,7 +79,7 @@ BOT_COMMANDS = [
     {"command": "notes", "description": "Lưu tin nhắn (kèm ảnh) vào Sources của brain"},
     {"command": "agents", "description": "Liệt kê agent + việc đang chạy"},
     # Pick the agent (partner) that answers this chat; `@<agent name> ...` does it for one message.
-    {"command": "agent", "description": "Chọn cộng sự trả lời chat này (/agent off: về Javis)"},
+    {"command": "agent", "description": xoppi.server_text("Chọn cộng sự trả lời chat này (/agent off: về Javis)")},
     {"command": "workflows", "description": "Liệt kê workflow"},
     {"command": "model", "description": "Xem hoặc đổi model"},
     {"command": "brain", "description": "Xem hoặc đổi brain (vault) của phiên này"},
@@ -89,8 +90,8 @@ BOT_COMMANDS = [
     {"command": "plan", "description": "Chỉ lập kế hoạch, chưa làm gì ra ngoài"},
     {"command": "stop", "description": "Dừng câu đang trả lời"},
     {"command": "reset", "description": "Bắt đầu hội thoại mới"},
-    {"command": "cli", "description": "Engine Claude Code (MCP Javis + lệnh máy)"},
-    {"command": "or", "description": "Engine OpenRouter (MCP Javis, không lệnh máy)"},
+    {"command": "cli", "description": xoppi.server_text("Engine Claude Code (MCP Javis + lệnh máy)")},
+    {"command": "or", "description": xoppi.server_text("Engine OpenRouter (MCP Javis, không lệnh máy)")},
 ]
 
 IMG_EXTS = {".jpg", ".jpeg", ".png", ".webp", ".gif"}

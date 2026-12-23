@@ -65,6 +65,7 @@ import localefmt
 import send_receipt
 import signin_loss
 import vision_input
+import xoppi
 
 # Kênh -> lớp vận chuyển: tra SỔ ĐĂNG KÝ KÊNH (server/channels). Trước 0.61.0 là một bảng chép
 # tay ở đây; nay thêm kênh là thêm một module ở sổ, bộ giám sát không đổi.
@@ -126,7 +127,7 @@ _DA_BAO_NHOM: set = set()
 # gọi bot gần như luôn là chủ hoặc người của chủ đang thử, và thứ họ nhận được là một con bot
 # "hỏng". Một câu, một lần mỗi nhóm, là đủ để biến một lỗi không thể chẩn đoán thành một việc
 # bấm một nút là xong.
-CAU_NHOM_CHUA_BAT = ("Em chưa được bật cho nhóm này ạ. Chủ bot mở trang Chatbot của Javis, "
+CAU_NHOM_CHUA_BAT = xoppi.server_text("Em chưa được bật cho nhóm này ạ. Chủ bot mở trang Chatbot của Javis, "
                      "ở thẻ của em sẽ thấy nhóm này đang chờ, bấm **Cho phép** một cái là em "
                      "trả lời được ngay.")
 
@@ -935,7 +936,7 @@ async def nghe_cho_bot(meta: dict, cfg: dict) -> str:
 
     async def _one(url: str, i: int) -> str:
         if hear is None:
-            return "(khách gửi một tin thoại nhưng bạn không nghe được: Javis chưa nối bộ nghe. Nhờ khách gõ chữ.) "
+            return xoppi.server_text("(khách gửi một tin thoại nhưng bạn không nghe được: Javis chưa nối bộ nghe. Nhờ khách gõ chữ.) ")
         with tempfile.TemporaryDirectory(prefix="javis-voice-") as d:
             saved, why = await zalo_attachments.fetch_file({"url": url, "name": f"voice{i}.m4a"}, Path(d), AUDIO_MAX_BYTES)
             if not saved:
@@ -2642,8 +2643,8 @@ def _chan_doan_nhom(bot_id: str, chat: str, meta: dict) -> str:
         return dong[0]
 
     if not _nhom_duoc_phep(cfg, chat, meta):
-        dong.append("Nhóm này **chưa được bật** cho em. Chủ bot mở trang Chatbot của Javis, "
-                    "thẻ của em sẽ thấy nhóm này đang chờ, bấm **Cho phép** một cái là xong.")
+        dong.append(xoppi.server_text("Nhóm này **chưa được bật** cho em. Chủ bot mở trang Chatbot của Javis, ")
+                    + "thẻ của em sẽ thấy nhóm này đang chờ, bấm **Cho phép** một cái là xong.")
     else:
         dong.append("Nhóm này **đã được bật** cho em rồi ạ.")
 

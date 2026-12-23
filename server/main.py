@@ -2066,6 +2066,7 @@ async def root(request: Request = None):
     # freshness.js phát hiện ra chuyện đó.
     # Operator theme (STATE_DIR/branding/theme.css): outside the code tree, survives updates.
     html = _inject_brand_theme(html)
+    html = await asyncio.to_thread(xoppi.page_guard, html, DASHBOARD_PATH)   # Xoppi: keeps window.t for the app
     member = _page_member(request)
     me_avatar = await asyncio.to_thread(_page_avatar, request)
     moc = ('<script id="javis-fresh" type="application/json">'
@@ -17498,8 +17499,8 @@ def _workflow_agent_helpers(brain, tools, mode=None):
         sysprompt = (
             intro + assets + memory
             + (_AGENT_RECALL_NOTE.replace("{slug}", aslug) if (_recall is not None and _recall.indexed) else "")
-            + _AGENT_LESSON_RULE.replace("{cap}", str(_BAI_HOC_TRAN))
-            + ("\nApply explicit long-term owner rules immediately. For each new rule end with a separate "
+            + xoppi.server_text(_AGENT_LESSON_RULE.replace("{cap}", str(_BAI_HOC_TRAN)))
+            + xoppi.server_text("\nApply explicit long-term owner rules immediately. For each new rule end with a separate "
                "`JAVIS_RULE: <one sentence preserving the owner's intent>` line. Javis stores these permanently "
                f"in `{agent_rules.OWNER_RULES_HEADER}`. Do not repeat stored rules. Use JAVIS_LESSON for your own observations.\n"
                + _EN_AGENT_TOOLS if english else
@@ -17513,6 +17514,7 @@ def _workflow_agent_helpers(brain, tools, mode=None):
             + (_agent_procedure_block(brain, aslug, surface, agent_key, session_created_at, skill_served) if surface else "")
             + localefmt.reply_text("\nLàm việc trong vault. Tập trung hoàn thành nhiệm vụ, trả kết quả rõ ràng, ngắn gọn.",
                             "\nWork in the vault. Complete the assignment and report clearly and concisely.")
+            + xoppi.partner_note()
         )
         if surface != "dm":
             sysprompt += lang_mod.khoi_ngon_ngu(_background_lang_decision())
@@ -17626,7 +17628,7 @@ _AGENT_TOOLKIT_BLOCK = (
 # cũ là bảo model rằng lối đó không tồn tại (review A1 tích hợp, P1-1). Thay đúng câu đó, chỉ trong phiên trò chuyện.
 _AGENT_HAI_LOI = ("Chỉ hai lối đúng: làm xong ngay trong lượt và trả kết quả thật, hoặc giao việc nền / nhắc hẹn rồi "
                   "nói rõ đã giao gì, kết quả về đâu. Không làm được cả hai thì nói thẳng là chưa làm.")
-_AGENT_BA_LOI = ("Ba lối đúng: làm xong ngay trong lượt và trả kết quả thật; giao việc nền / nhắc hẹn rồi nói rõ đã "
+_AGENT_BA_LOI = xoppi.server_text("Ba lối đúng: làm xong ngay trong lượt và trả kết quả thật; giao việc nền / nhắc hẹn rồi nói rõ đã "
                  "giao gì, kết quả về đâu; hoặc, khi chủ giao trách nhiệm theo đuổi tới khi đạt, lập mục tiêu bằng "
                  "javis_goal rồi nói rõ Javis làm tiếp ở nền trong hạn mức và kết quả tự về khung chat này. Không "
                  "làm được lối nào thì nói thẳng là chưa làm.")
@@ -17674,7 +17676,7 @@ def _agent_chat_prompt(brain, slug, channel="dashboard", conv_sid="", skill_serv
              "jobs run in your own role when they are due."
              if channel in ("dashboard", "voice", "inbox") and conv_sid else "")
     return (sysprompt + _agent_builder_block(brain) + _agent_identity_block(_name)
-            + f"\n\n# Channel: you are talking directly with your owner {where}. "
+            + f"\n\n# Channel: you are talking directly with your owner {xoppi.server_text(where)}. "
             "Answer conversationally in the selected response language. In automatic mode, follow the owner's "
             "language. Only report on a task if "
             "given a specific job." + phien
@@ -17688,18 +17690,19 @@ def _agent_identity_block(name) -> str:
     The assistant prompt opens with its name and role but never said where it lives. On Codex an assistant asked
     "who are you" answered that it was ChatGPT (owner report 2026-11-05), and an API engine's own "you run on model
     X" fact pulled the same way. Answering with the engine stays right when the owner asks which MODEL it runs on."""
+    who, name = str(name), "\0"   # Xoppi: the owner's own name for the partner is put in last, unbranded
     if localefmt.ngon_ngu_tra_loi() != lang_registry.MAC_DINH:
-        return (f"\n# Identity\nYou are {name}, a specialist assistant inside Javis OS. Share the owner's brain, "
+        return xoppi.server_text(f"\n# Identity\nYou are {name}, a specialist assistant inside Javis OS. Share the owner's brain, "
                 "connections and tools, but keep your own role, voice and memory. Introduce yourself by name and role. "
-                "Only name the actual engine when asked about the model.\n")
-    return (
+                "Only name the actual engine when asked about the model.\n").replace(name, who)
+    return xoppi.server_text(
         "\n# Bạn là ai\n"
         f"- Bạn là {name}, một cộng sự (trợ lý chuyên trách) trong Javis OS, hệ trợ lý AI cá nhân của chủ. Javis là "
         "hệ thống bạn chạy bên trong: cùng brain, cùng kết nối và công cụ, nhưng vai, giọng và bộ nhớ là của bạn.\n"
         f"- Hỏi bạn là ai thì trả lời bạn là {name}, cộng sự trong Javis của chủ, kèm vai của mình. KHÔNG tự nhận là "
         "ChatGPT, Claude, Gemini, Grok hay một trợ lý AI chung chung. Chỉ khi chủ hỏi rõ đang chạy model hay engine "
         "nào mới nói đúng tên model đó.\n"
-    )
+    ).replace(name, who)
 
 
 def _background_agent_prompt(brain, slug) -> str:
@@ -19962,7 +19965,7 @@ async def _habit_coach_ask(prompt: str) -> str:
     """Habit coach (0.427.0): one text-only turn on the background model, like the page watch summary."""
     if os.environ.get("JAVIS_NO_REAL_JUDGE_ENGINE") == "1":
         raise RuntimeError("JAVIS_NO_REAL_JUDGE_ENGINE")
-    cli = _reply_policy_sandbox_engine("You write short, warm habit lines as Javis's star mascot. Answer with JSON only.",
+    cli = _reply_policy_sandbox_engine(xoppi.server_text("You write short, warm habit lines as Javis's star mascot. Answer with JSON only."),
                                        "habit-coach", cwd_name="habit_coach_cwd")
     base = cli
     cli = aux_engine.strip_tools(_aux_swap(cli, mode="suggest", tag="habit-coach"), base)
@@ -34179,7 +34182,7 @@ _MO_ANH_BANG_CONG_CU = ("anthropic-cli", "openai-oauth")
 # Opens a full-access bot's prompt (issue #2264). The owner's prompt below it starts "You are Javis" and carries the
 # owner's memory, and with the bot's role only at the end a first "Xin chào" or a sticker got Javis's greeting to the
 # owner ("Mình là Javis", "Anh cần em giúp gì cho hệ thống Javis?"). Now the identity comes first and again last.
-BOT_FULL_HEAD = (
+BOT_FULL_HEAD = (xoppi.server_text(
     "# === DEDICATED BOT: WHO YOU ARE IN THIS CHAT ===\n"
     "You are not Javis here. You answer as the dedicated chatbot whose role is written at the END of this prompt, "
     "which the owner set to FULL ACCESS. The person writing is one of the owner's customers or contacts, not the "
@@ -34187,7 +34190,7 @@ BOT_FULL_HEAD = (
     "yourself Javis, and never offer Javis's own features (the dashboard, skills, tools, the brain). Their first "
     "message may be only a greeting, a sticker or a few letters: answer it in that role too. The Javis instructions "
     "below only tell you which tools you have and how to use them; wherever they differ from the role at the end, "
-    "the role wins.\n\n")
+    "the role wins.\n\n") + xoppi.bot_note())
 
 
 def _bot_full_prompt(brain, sys_bot, lang, conv_sid=""):
@@ -34202,10 +34205,10 @@ def _bot_full_prompt(brain, sys_bot, lang, conv_sid=""):
     # is writing. The WHO IS WRITING line at the end of `sys_bot` does (bot_owner_identity).
     base = base.replace(main_prompt_rendering.MEMORY_HEADER,
                         main_prompt_rendering.MEMORY_HEADER + bot_owner_identity.MEMORY_NOTE, 1)
-    return (BOT_FULL_HEAD + base + "\n\n# === FULL-ACCESS BOT: YOUR ROLE IN THIS CHAT ===\n"
+    return (BOT_FULL_HEAD + base + xoppi.server_text("\n\n# === FULL-ACCESS BOT: YOUR ROLE IN THIS CHAT ===\n"
             "You are answering through a dedicated bot the owner set to FULL ACCESS: you have the same tools, "
             "connections, skills and rights as when the owner chats with Javis directly. Speak in the role and follow "
-            "the rules below; wherever they differ from the Javis introduction above, follow the part below.\n\n"
+            "the rules below; wherever they differ from the Javis introduction above, follow the part below.\n\n")
             + str(sys_bot or ""))
 
 
@@ -42766,12 +42769,12 @@ def _improvement_loop_engines(root):
     except team_engine.TeamEngineUnavailable as error:
         raise PermissionError(f"engine_unavailable: {error.reason}") from None
     def solve(skill, prompt):
-        system = ("You are a Javis assistant. Follow the skill below exactly.\n\n<skill>\n" + skill +
+        system = (xoppi.server_text("You are a Javis assistant.") + " Follow the skill below exactly.\n\n<skill>\n" + skill +
                   "\n</skill>\n\nAnswer only in the format the skill asks for.")
         return _improvement_text_call(system, prompt, "improvement-loop-solve-" + __import__("secrets").token_hex(4))
 
     def improve(instructions):
-        return _improvement_text_call("You improve skills for the Javis assistant. Keep the skill's language and "
+        return _improvement_text_call(xoppi.server_text("You improve skills for the Javis assistant.") + " Keep the skill's language and "
                                       "style.", instructions, "improvement-loop-improve-" + __import__("secrets").token_hex(4))
     return solve, improve
 

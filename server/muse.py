@@ -35,6 +35,8 @@ from pathlib import Path
 
 import httpx
 
+import xoppi
+
 PROVIDER = "muse"
 # The gateway's default model. An agent or the Models page may name another one the gateway serves (#1945: an agent on
 # `muse-wonder-1.0` was silently sent as `muse-1`), so every request carries the model it was asked for.
@@ -386,15 +388,15 @@ def tools_prompt(tools, choice=None) -> str:
     """The protocol and the tool list, as one system message (English, like every prompt Javis sends a model)."""
     lines = [
         "# === TOOLS ===",
-        "You work inside Javis and can use the tools listed below. Javis runs them on the owner's machine and "
-        "sends back the result. Use them instead of saying you cannot do something, and instead of running the same "
+        xoppi.server_text("You work inside Javis and can use the tools listed below. Javis runs them on the owner's machine and ")
+        + "sends back the result. Use them instead of saying you cannot do something, and instead of running the same "
         "work in your own sandbox: only these tools reach the owner's files and connections.",
         "To call tools, reply with ONLY this block, nothing before or after it:",
         "<tool_calls>",
         '[{"name": "tool_name", "arguments": {"param": "value"}}]',
         "</tool_calls>",
-        "The list may hold several calls. Javis then sends each result in a message that starts with "
-        "[tool result: tool_name]. Read it, then call more tools or write the final answer as plain text without "
+        xoppi.server_text("The list may hold several calls. Javis then sends each result in a message that starts with ")
+        + "[tool result: tool_name]. Read it, then call more tools or write the final answer as plain text without "
         "the block. Never write a tool result yourself, and never use the block for anything but a real call.",
     ]
     if choice == "required":

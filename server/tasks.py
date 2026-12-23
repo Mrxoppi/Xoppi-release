@@ -45,6 +45,7 @@ import once_ledger
 import task_store
 import install_ping   # daily install count (on activity)
 import turn_context
+import xoppi
 import verify_rubric      # the six criteria every independent check applies (after Harness2)
 from task_store import TaskStore, VALID_STATUS, agent_prefix as _agent_prefix
 
@@ -1310,7 +1311,7 @@ class TasksFeature:
         roster = self._roster(task)
         roster_block = self._roster_block(roster)
         prompt = f"""
-You are the specifier of the Javis AI queue. Turn the goal below into a job that can run headless.
+You are the specifier of the {xoppi.server_text("Javis")} AI queue. Turn the goal below into a job that can run headless.
 Do not run the job, do not ask the user, do not add goals beyond its scope.
 
 Title: {task.get('title', '')}
@@ -1693,7 +1694,7 @@ plainly that acting on its own is allowed; otherwise auto, so the kernel stops i
         left = ("\nLEFT FOR THE OWNER (not yours: do not attempt, it is not checked; prepare what they need):\n"
                 + "\n".join("- " + x for x in handoff) + "\n") if handoff else ""
         prompt = f"""
-You are an autonomous Javis worker. Complete exactly the job you were given, in the pinned brain.
+You are an autonomous {xoppi.server_text("Javis")} worker. Complete exactly the job you were given, in the pinned brain.
 Check your result yourself before you finish. Do not widen the scope and do not ask in chat: this
 worker is headless.
 

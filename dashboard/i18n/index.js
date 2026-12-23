@@ -328,16 +328,9 @@
     locale: function () { return t("_meta.number_locale") || "vi-VN"; },
   };
   // Bí danh ngắn: `t("nav.viec")` đọc dễ hơn `JavisI18n.t("nav.viec")` ở chỗ dựng HTML.
-  window.t = t;
-  // Xoppi: on one Windows PC the first-run wizard stopped with "window.t is not a function": something on that page
-  // replaced the global t after this file ran. Keep t a function: a later write of anything else is ignored.
-  try {
-    Object.defineProperty(window, "t", {
-      configurable: true, enumerable: true,
-      get: function () { return t; },
-      set: function (v) { if (typeof v === "function" && v !== t) { try { console.warn("[i18n] window.t replaced"); } catch (e) { /* noop */ } } },
-    });
-  } catch (e) { /* noop */ }
+  // Xoppi: dashboard/xoppi-guard.js already holds window.t for the whole page (it asks JavisI18n.t above), so nothing on
+  // the page can replace it; where that one is read-only this line would throw and the dictionaries would never load.
+  try { window.t = t; } catch (e) { /* held by xoppi-guard.js */ }
 
   // Nạp NGAY, không chờ ai gọi. Script này đứng đầu danh sách trong index.html nên nó khởi
   // động sớm nhất có thể; các script sau vẫn chạy ngay (fetch là bất đồng bộ) và tự vẽ lại

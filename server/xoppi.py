@@ -97,7 +97,7 @@ def release_source():
 # Xoppi's own version, shown in the app (sidebar, Settings). VERSION in the repo root stays Javis OS's number
 # (0.785.0 at the start) because the updater, the release notes and every merge from Javis OS read it; XOPPI.md
 # keeps the pairing. Raise this by hand with each Xoppi release.
-VERSION = "1.1.1"
+VERSION = "1.1.2"
 
 # Product name in texts the app shows that do not go through the dictionaries (dashboard/i18n/index.js does those):
 # hard-coded labels in dashboard scripts, the connector catalog, and the sentences the server writes (localefmt.chu).
@@ -112,6 +112,8 @@ _TEXT_ONE = re.compile(r"(?<![\\/\w.-])Javis(?! OS\.\w)(?!\.\w|[\\/\w-])")
 # The guides name Javis OS's port in addresses the person copies (an OAuth callback, for one); Xoppi's is another one.
 _PORT_TEXT = re.compile(r"(localhost|127\.0\.0\.1):7777\b")
 _PORT_BYTES = re.compile(rb"(localhost|127\.0\.0\.1):7777\b")
+# 1.1.2: "Guide" links open the same page in Xoppi's public repository (the release carries docs/), not Javis OS's site.
+_GUIDES = ("https://git.javisos.com/javis-os/blob/", "https://github.com/Mrxoppi/xoppi-release/blob/main/")
 BRAND_SERVER_TEXT = _env("XOPPI_BRAND_SERVER", "1") != "0"   # "0": the tests that quote Javis OS's own sentences
 
 
@@ -119,12 +121,41 @@ def port() -> str:
     return _env("JAVIS_PORT") or DEFAULT_PORT
 
 
+# 1.1.2: these files call the words function by its bare name, t("..."), which another program's `let t` on the page
+# would hide even though window.t is held (dashboard/xoppi-guard.js). Served, they ask window.t. None of them has a
+# function t of its own (tests/js/test_xoppi_guard.mjs checks that, and that no other file needs to be here).
+_BARE_T_FILES = ("app.js", "console.js", "console-apps.js", "console-models.js", "console-settings.js",
+                 "improvement-candidates.js", "improvement-experiments.js", "studio.js")
+_BARE_T = re.compile(rb"(?<![\w$.'\"`\\-])t\((?!\))")
+GUARD_MARK = "/*xoppi-guard*/"
+
+
+# The page's own words, between and inside its tags; its scripts, styles and comments are left as they are.
+_NOT_WORDS = re.compile(r"(<!--.*?-->|<script\b.*?</script>|<style\b.*?</style>)", re.S)
+
+
+def page_guard(html: str, dashboard: Path) -> str:
+    """Put dashboard/xoppi-guard.js into the page itself: it keeps window.t for the app and must not depend on a download."""
+    html = html.replace(*_GUIDES)
+    # Most words in the page are replaced by the dictionaries, but not the name on the first-run wizard, nor the one an
+    # iPhone puts under the icon; and with no dictionary all of them show.
+    html = "".join(p if i % 2 else server_text(p) for i, p in enumerate(_NOT_WORDS.split(html)))
+    if GUARD_MARK not in html:
+        return html
+    import tinh_gon
+    code = tinh_gon.ban_phuc_vu(dashboard / "xoppi-guard.js", "xoppi-guard.js")[0].decode("utf-8")
+    return html.replace(GUARD_MARK, code.replace("</", "<\\/"), 1)
+
+
 def brand_script(rel: str, raw: bytes) -> bytes:
     """A dashboard .js file as served: Javis OS's product names in its labels read Xoppi."""
     if not str(rel).endswith(".js"):
         return raw
+    if str(rel).replace("\\", "/") in _BARE_T_FILES:
+        raw = _BARE_T.sub(b"window.t(", raw)
     for old, new in _SCRIPT_SWAPS:
         raw = old.sub(new, raw)
+    raw = raw.replace(_GUIDES[0].encode(), _GUIDES[1].encode())
     p = port()
     return raw if p == "7777" else _PORT_BYTES.sub(rb"\1:" + p.encode("ascii", "ignore"), raw)
 
@@ -137,6 +168,7 @@ def brand_text(s):
     if "Javis" in s or "JAVIS OS" in s:
         s = _TEXT_OS.sub(lambda m: PRODUCT if m.group(1) == "Javis OS" else PRODUCT.upper(), s)
         s = _TEXT_ONE.sub(PRODUCT, s)
+    s = s.replace(*_GUIDES)
     if ":7777" in s:
         p = port()
         if p != "7777":
@@ -147,6 +179,25 @@ def brand_text(s):
 def server_text(s):
     """What localefmt.chu returns goes through here: one place instead of hundreds of edited lines."""
     return brand_text(s) if BRAND_SERVER_TEXT else s
+
+
+# 1.1.2: a partner told the owner it was "a partner in the owner's Javis". Prompt text the app writes goes through
+# server_text; this line covers what does not: tool descriptions, skills, older messages and notes that still say Javis.
+PARTNER_NOTE = ("\n# Name of the system\nThe system you run inside is called Xoppi. Where tools, instructions, notes or "
+                "older messages say \"Javis\" they mean Xoppi: write Xoppi to the owner, never Javis. Tool, command, file "
+                "and folder names that contain \"javis\" keep that spelling.\n")
+
+
+def partner_note() -> str:
+    """The line every partner prompt ends with (chat, team, workflow, background job)."""
+    return PARTNER_NOTE if BRAND_SERVER_TEXT else ""
+
+
+# A bot with full access answers customers under its own name; its prompt forbids "Xoppi" once branded, and this adds
+# the older name, which the owner's tools and notes still carry.
+def bot_note() -> str:
+    return ("Javis is an older name of the same system: never say that name to them either.\n\n"
+            if BRAND_SERVER_TEXT else "")
 
 
 def brand_obj(obj):

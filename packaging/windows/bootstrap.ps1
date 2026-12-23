@@ -4,7 +4,7 @@
 #   powershell -ExecutionPolicy Bypass -File bootstrap.ps1 [-Dir <folder>] [-LogFile <path>]
 #
 # Steps: make sure Git exists (winget, else the official Git for Windows installer), clone
-# Xoppi into %USERPROFILE%\Xoppi (or reuse the clone already there), then hand over to
+# Xoppi into %USERPROFILE%\Xoppi (or bring the clone already there to the newest release), then hand over to
 # install.ps1 -NoStart, which checks and installs Python, Node, the four CLI brains, the venv,
 # .env and the login auto-start. The setup wizard opens the app itself on its last page.
 #
@@ -190,13 +190,45 @@ function Repair-Clone {
     git -C $Dir checkout -q -f -B $Branch "origin/$Branch"
   }
 }
+function Get-XoppiVersion {
+  $m = Select-String -Path (Join-Path $Dir "server\xoppi.py") -Pattern '^VERSION\s*=\s*"([0-9.]+)"' -ErrorAction SilentlyContinue | Select-Object -First 1
+  if ($m) { return $m.Matches[0].Groups[1].Value }
+  return "?"
+}
+# Xoppi is already here: bring it to the newest release (1.1.2). Setup used to leave it as it was, so a person who ran
+# a new XoppiSetup.exe to get out of a problem went on running the old version, problem included. Only a fast-forward:
+# git refuses it, and changes nothing, when it would overwrite a file the person edited or when they have commits of
+# their own; the Update button handles those. Notes, settings and .env are not in git, so they are never touched.
+# Nothing here can fail the install: whatever goes wrong, the version already there stays and Setup goes on.
+function Update-Clone {
+  $was = Get-XoppiVersion
+  $prompt = $env:GIT_TERMINAL_PROMPT; $gcm = $env:GCM_INTERACTIVE
+  $env:GIT_TERMINAL_PROMPT = "0"; $env:GCM_INTERACTIVE = "never"   # a private copy with no sign-in must not wait for one
+  try {
+    git -C $Dir fetch --quiet --no-tags origin $Branch
+    if ($LASTEXITCODE -ne 0) {
+      Warn "Khong hoi duoc ban moi (mang?). Giu nguyen ban $was dang co."
+      return
+    }
+    git -C $Dir merge-base --is-ancestor FETCH_HEAD HEAD
+    if ($LASTEXITCODE -eq 0) { Ok "Da co ban Xoppi moi nhat ($was) o $Dir"; return }
+    # The running server is stopped first: it would keep serving the old version from memory.
+    $stop = Join-Path $Dir "stop-javis.ps1"
+    if (Test-Path $stop) {
+      Invoke-Capped -File (Join-Path $PSHOME "powershell.exe") -Arguments "-NoProfile -ExecutionPolicy Bypass -File `"$stop`"" -Minutes 2 -Quiet | Out-Null
+    }
+    git -C $Dir merge --ff-only --quiet FETCH_HEAD
+    if ($LASTEXITCODE -eq 0) { Ok "Da cap nhat Xoppi $was len $(Get-XoppiVersion), ghi chu va cai dat giu nguyen" }
+    else { Warn "Ban $was co tep da sua tay nen giu nguyen. Cap nhat bang nut Cap nhat trong app." }
+  } finally {
+    $env:GIT_TERMINAL_PROMPT = $prompt; $env:GCM_INTERACTIVE = $gcm
+  }
+}
 # A stalled download ends after a minute without data instead of hanging, and is tried again.
 $env:GIT_HTTP_LOW_SPEED_LIMIT = "1000"
 $env:GIT_HTTP_LOW_SPEED_TIME = "60"
 if (Test-Clone) {
-  # Re-running the setup (repair, or after a failed step) must not touch an existing clone:
-  # it holds the user's brain, and updates go through the Update button.
-  Ok "Da co ban Xoppi o $Dir, giu nguyen (cap nhat bang nut Cap nhat trong app)"
+  Update-Clone
 } else {
   if (-not (Test-Path (Join-Path $Dir ".git")) -and (Test-Path $Dir) -and (Get-ChildItem -Force $Dir | Select-Object -First 1)) {
     Err "Thu muc $Dir da co file nhung khong phai ban Xoppi tai bang git."

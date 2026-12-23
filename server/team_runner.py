@@ -42,6 +42,7 @@ import team_step_report
 import team_approval
 import team_gate
 import turn_context
+import xoppi
 from team_store import (CAP_MAX, DEFAULT_CAPS, FIXED_CAPS, OWNER_CAPS, REACTION_EMOJI, STEP_OPEN, UNLIMITED_CAPS,
                         TeamError, TurnCapReached)
 
@@ -202,7 +203,7 @@ ADMIN_OPS = ("open_job", "reprioritize", "add_member", "remove_member", "create_
 # Mọi tên lệnh Javis biết (0.171.3). Lệnh ngoài danh sách là chữ model tự bịa (pilot 2026-10-16 gặp
 # `peter_feedback_placeholder_removed`): vẫn bỏ như cũ, nhưng ghi chú cho chủ không chép lại tên lạ đó.
 KNOWN_OPS = frozenset(set().union(*OPS_BY_ROLE.values()) | set(ADMIN_OPS) | {REACT_OP, PEER_OP, ASK_PEER_OP})
-UNKNOWN_OP_NOTE = "Câu trả lời có một lệnh Javis không hỗ trợ, đã bỏ"
+UNKNOWN_OP_NOTE = xoppi.server_text("Câu trả lời có một lệnh Javis không hỗ trợ, đã bỏ")
 CAP_LABEL = {"task_turns": "lượt mỗi việc", "task_steps": "bước mỗi việc", "help_depth": "độ sâu nhờ hỗ trợ",
              "daily_turns": "lượt mỗi ngày của nhóm", "judge_daily": "lượt phán xử mỗi ngày của nhóm",
              "volunteer_k": "số người tự lên tiếng mỗi tin (K)"}
@@ -3094,10 +3095,10 @@ class TeamRunner:
         note = WORK_TOOLS_NOTE if tool_turn else TEXT_ONLY_NOTE
         work_mode = team.get("work_mode") or team_gate.GATED
         if tool_turn and work_mode != team_gate.FULL:
-            note += "\n\n" + GATED_NOTE
+            note += "\n\n" + xoppi.server_text(GATED_NOTE)
         req = {"team_id": team_id, "brain": team["brain_id"], "agent_key": agent_key, "role": role,
                "system": (str(info.get("system") or "").rstrip() + "\n\n" + note + "\n\n" +
-                          "\n".join(INTERNAL_GROUP_NOTE)).lstrip(),
+                          xoppi.server_text("\n".join(INTERNAL_GROUP_NOTE))).lstrip(),
                "prompt": (self._context(team, agent_key, role, task, step, authority_pin=pin)
                           + self._skills(team, body, (task or {}).get("title") or "", (task or {}).get("intent") or "")
                           + self._recall(team, agent_key, body, task)

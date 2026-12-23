@@ -45,7 +45,7 @@ jobs:
           if [ -n "$nhap" ] && [ "$nhap" != "$v" ]; then
             dung "Số vừa nhập không khớp: mã đang là bản $v. Để trống ô Số phiên bản rồi bấm lại."
           fi
-          if [ "$GITHUB_REPOSITORY" = "$KHO_PHAT_HANH" ] && [ "$GITHUB_REF" != refs/heads/main ]; then
+          if [ "${GITHUB_REPOSITORY,,}" = "${KHO_PHAT_HANH,,}" ] && [ "$GITHUB_REF" != refs/heads/main ]; then
             dung "Chỉ phát hành từ nhánh main. Bấm lại Run workflow và chọn Branch: main."
           fi
           grep -qF "## [$v]" XOPPI-CHANGELOG.md || dung "XOPPI-CHANGELOG.md chưa có mục cho bản $v."
