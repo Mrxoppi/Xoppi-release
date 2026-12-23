@@ -5,10 +5,12 @@
 Takes the files of HEAD of this source repository (git archive: only committed files, never .env, brains, keys or
 state), leaves out what users do not need or should not see, and commits them in the release clone as ONE commit
 named after the version: "Xoppi 1.1.0 (Javis OS 0.786.0)". The release history is one commit per version, so the
-in-app updater of an install only ever fast-forwards. Pushing is left to the person running it.
+in-app updater of an install only ever fast-forwards. Pushing is left to the person running it, and pushing a new version
+to main IS publishing it: xoppi-phat-hanh.yml then builds, tries and posts the installer by itself. Push only a version
+the owner has said yes to.
 
-Left out: .github/ (none of Javis OS's workflows run in the public repository; the one file kept is the owner's release
-button, xoppi-phat-hanh.yml), tests/, XOPPI.md (internal notes).
+Left out: .github/ (none of Javis OS's workflows run in the public repository; the one file kept is the release
+workflow, xoppi-phat-hanh.yml), tests/, XOPPI.md (internal notes).
 """
 from __future__ import annotations
 
@@ -94,6 +96,7 @@ def main(dest: str) -> int:
     _git(["-c", "user.name=Tamratdoi studio", "-c", "user.email=noreply@users.noreply.github.com",
           "commit", "-q", "-m", f"Xoppi {version} (Javis OS {base})"], dst)
     print(f"Xoppi {version} (Javis OS {base}): {kept} files committed in {dst}")
+    print("Pushing it to main publishes this version: updates reach users at once, and the installer is built and posted.")
     return 0
 
 

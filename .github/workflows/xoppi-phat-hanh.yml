@@ -1,10 +1,14 @@
 name: Phát hành Xoppi
 
-# Nút phát hành của kho công khai xoppi-release: Actions > Phát hành Xoppi > Run workflow.
-# Dựng XoppiSetup.exe từ đúng commit đang phát hành, cài thử trên Windows sạch, rồi tạo tag và Release kèm file cài.
-# Chỉ chạy khi có người bấm. Ở kho khác (kho mã nguồn riêng tư) nó chạy khô: làm hết, trừ bước tạo Release.
+# Tự chạy ở kho công khai xoppi-release mỗi khi nhánh main có commit mới: dựng XoppiSetup.exe từ đúng commit đó, cài thử
+# trên Windows sạch, rồi tạo tag và Release kèm file cài. Số phiên bản đã phát hành rồi thì kết thúc êm, không làm gì.
+# Vì vậy đẩy một bản mới lên main của kho công khai CHÍNH LÀ phát hành bản đó.
+# Chạy lại bằng tay (khi một lượt lỗi): Actions > Phát hành Xoppi > Run workflow.
+# Ở kho khác (kho mã nguồn riêng tư) đẩy mã không chạy gì; bấm tay thì chạy khô: làm hết, trừ bước tạo Release.
 # tools/xoppi_release.py giữ đúng tệp này trong kho công khai, bỏ mọi workflow khác của Javis OS.
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
     inputs:
       phien_ban:
@@ -15,8 +19,9 @@ on:
 permissions:
   contents: read
 
+# Mỗi nhánh một hàng chờ. Có commit mới hơn thì lượt đang chờ nhường cho commit mới nhất; lượt đang chạy luôn chạy hết.
 concurrency:
-  group: phat-hanh
+  group: phat-hanh-${{ github.ref }}
   cancel-in-progress: false
 
 env:
@@ -25,10 +30,12 @@ env:
 jobs:
   kiem-tra:
     name: 1. Kiểm phiên bản
+    # Đẩy mã ở kho khác thì bỏ qua cả lượt, không tốn phút Actions.
+    if: github.event_name == 'workflow_dispatch' || github.repository == 'Mrxoppi/xoppi-release'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
-      v: ${{ steps.v.outputs.v }}
+      v: ${{ steps.v.outputs.v }}   # để trống: số này đã phát hành, hai việc sau bỏ qua
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -49,8 +56,18 @@ jobs:
             dung "Chỉ phát hành từ nhánh main. Bấm lại Run workflow và chọn Branch: main."
           fi
           grep -qF "## [$v]" XOPPI-CHANGELOG.md || dung "XOPPI-CHANGELOG.md chưa có mục cho bản $v."
-          tags=$(git ls-remote --tags "https://github.com/$KHO_PHAT_HANH.git") || dung "Không hỏi được GitHub về các bản đã phát hành. Chờ vài phút rồi bấm lại."
+          tags=""; hoi_duoc=""
+          for cho in 0 10 30; do
+            sleep "$cho"
+            if tags=$(git ls-remote --tags "https://github.com/$KHO_PHAT_HANH.git"); then hoi_duoc=1; break; fi
+          done
+          [ -n "$hoi_duoc" ] || dung "Không hỏi được GitHub về các bản đã phát hành. Chờ vài phút rồi bấm Run workflow."
           if grep -q "refs/tags/v$v$" <<< "$tags"; then
+            if [ "$GITHUB_EVENT_NAME" = push ]; then
+              echo "::notice::Bản v$v đã phát hành rồi, lượt tự chạy này không làm gì."
+              echo "### Không có bản mới"$'\n\n'"Mã đang là bản $v, đã phát hành rồi. Không dựng, không đăng gì." >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
             dung "Bản v$v đã phát hành rồi nên dừng lại, không ghi đè. Muốn ra bản mới thì cần tăng số phiên bản trong mã trước."
           fi
           echo "Sẽ phát hành v$v từ commit $GITHUB_SHA"
@@ -59,6 +76,7 @@ jobs:
   dung-va-thu:
     name: 2. Dựng và cài thử trên Windows
     needs: kiem-tra
+    if: needs.kiem-tra.outputs.v != ''
     runs-on: windows-latest
     timeout-minutes: 60
     outputs:
