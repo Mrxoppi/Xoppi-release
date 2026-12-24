@@ -332,10 +332,16 @@
   // vài chục trợ lý, vẽ hết một lượt là một cột cuộn dài dằng dặc mà chín phần mười số hàng
   // chẳng ai nhìn tới.
   var TRANG = 20;
+  // A confirm() answered faster than this was answered by the browser, not by a person (see doiAuto). Measured on
+  // the clock that never steps back, so a time sync while the question is open does not read as "at once".
+  var CONFIRM_SHOWN_MS = 100;
+  function steadyNow() { var p = window.performance; return p && p.now ? p.now() : Date.now(); }
   var S = { loai: "agent", q: "", nhom: "", thu: docThu(), agents: [], workflows: [], chon: { agent: null, workflow: null },
             el: null, tienDo: {}, sessionCuaPhien: {}, tabPhai: "lichsu",
             // T0 nhóm chat team: trạng thái Cộng hưởng theo slug, và các dòng đang chờ server trả lời.
             rs: {}, rsSaving: {}, packSaving: {},
+            // 2026-12-22: reads of that state asked so far, the one on screen, and switches just saved (takeResonance).
+            rsAsked: 0, rsShown: 0, rsKept: {},
             // Huy hiệu việc theo slug (Đang làm, Cần bạn), tách khỏi công tắc Auto: Auto tắt vẫn có thể có việc Đang làm.
             jc: {},
             // 0.205.0: unread count, newest message time and mute per partner (GET /agents/unread).
@@ -413,10 +419,31 @@
   // Đọc trạng thái Cộng hưởng RIÊNG, sau khi danh sách đã hiện: chậm hay lỗi không làm cột trái trống (review cuối T0,
   // Important 2). Bỏ kết quả của brain cũ hay của lần dựng trang cũ.
   async function loadResonance() {
-    var round = lanDung, b0 = brain();
+    var round = lanDung, b0 = brain(), seq = ++S.rsAsked;
     var j = await api("/resonance/agents?brain=" + encodeURIComponent(b0)).catch(function () { return null; });
     if (round !== lanDung || b0 !== brain()) return false;
-    S.rs = resonanceMap(j, S.rs);
+    return takeResonance(seq, j);
+  }
+  // 2026-12-22: several of these reads can be out at once (one per change, one per page build), and they do not
+  // always come back in the order they left. Two rules keep an old answer from undoing what the page shows:
+  // an answer older than the one on screen is dropped, and a switch the server has just confirmed (`S.rsKept`,
+  // see afterToggle) is put back over any answer that was asked no later than that confirmation. The read that the
+  // save itself starts counts as "no later": it can be answered from a copy taken before the save. The server raises
+  // `config_version` on every change of an assistant, so a read holding a higher one than the save answered has seen
+  // something newer than that save, and is believed.
+  function readIsNewer(read, saved) {
+    return !!saved.agent_key && read.agent_key === saved.agent_key && Number(read.config_version) > Number(saved.config_version);
+  }
+  function takeResonance(seq, j) {
+    if (seq < S.rsShown) return false;
+    var next = resonanceMap(j, S.rs);
+    if (next === S.rs) return true;   // the read failed: the copy on screen stays
+    Object.keys(S.rsKept).forEach(function (slug) {
+      var kept = S.rsKept[slug];
+      if (seq > kept.asked) delete S.rsKept[slug];
+      else if (next[slug] && !readIsNewer(next[slug], kept.row)) next[slug] = Object.assign({}, next[slug], kept.row);
+    });
+    S.rsShown = seq; S.rs = next;
     return true;
   }
   // Huy hiệu việc trên thẻ trợ lý (0.142.0): GET /agents/jobs/counts, một request cho cả brain. Đọc hỏng thì giữ bản cũ;
@@ -583,20 +610,48 @@
     if (!RA || !row || S.rsSaving[slug]) return false;
     // Turning Auto on gives full access (2026-11-14), so it is confirmed like turning off with open goals.
     var question = wantOn ? (RA.onConfirmText ? RA.onConfirmText(row) : "") : RA.offConfirmText(row);
-    if (question && !window.confirm(question)) { veDanhSach(); return false; }
+    var askedAt = steadyNow();
+    if (question && !window.confirm(question)) {
+      // 2026-12-22: a browser that no longer shows this page's dialogs answers "no" by itself, at once. Nobody
+      // answers a question that fast, so this says why nothing changed. Before, the switch just stayed put.
+      if (steadyNow() - askedAt < CONFIRM_SHOWN_MS) S.tagNote = { loi: true, msg: t("resonance.t0_confirm_blocked") };
+      drawAutoState();
+      return false;
+    }
     S.rsSaving[slug] = true; veDanhSach();
+    var round = lanDung, b0 = brain();
     RA.toggleAgent(slug, wantOn).then(function (result) {
-      afterToggle(slug, result);
-      if (active) veTrai();
+      // The rows of another brain, or of a later build of this page, are not what this answer speaks of.
+      afterToggle(slug, result, round === lanDung && b0 === brain());
+      if (!active) return;
+      veTrai();
+      if (S.loai === "agent") veAuto(dangChon());
     });
     return true;
   }
   // Một lượt bật, tắt vừa có kết quả: gỡ cờ "đang lưu" của ĐÚNG trợ lý đó (lượt khác đang chờ vẫn khoá), kể cả khi
   // người dùng đã rời trang; lỗi thì giữ lý do dưới thanh lọc, thành công thì gỡ câu báo lỗi cũ (review cuối T0).
-  function afterToggle(slug, result) {
+  // 2026-12-22: the save answers with the assistant as it now is, and the switch shows that at once. Before, the
+  // card was redrawn from the copy read earlier and only changed when the whole list had been read again: late
+  // on a slow server, and never when that read failed, although the save had gone through.
+  function afterToggle(slug, result, sameList) {
     delete S.rsSaving[slug];
+    var saved = sameList === false ? null : savedAutoState(result);
+    if (saved && S.rs[slug]) {
+      S.rs[slug] = Object.assign({}, S.rs[slug], saved);
+      // Kept over older reads only when something was saved: a refusal changed nothing a read could have missed.
+      if (result.ok) S.rsKept[slug] = { asked: S.rsAsked, row: saved };
+    }
     S.tagNote = result && result.ok ? null
       : { loi: true, msg: t("resonance.t0_failed", { error: (result && result.error) || "" }) };
+  }
+  // What one save tells about the assistant, as fields of its `S.rs` row; null when it tells nothing (the request
+  // never arrived). An accepted save that names no assistant is a turn-off of one that was never registered.
+  function savedAutoState(result) {
+    var a = result && result.agent;
+    if (a) return { registered: true, agent_key: a.agent_key, enabled: !!a.enabled, status: a.status || "unregistered",
+                    config_version: a.config_version };
+    return result && result.ok ? { enabled: false } : null;
   }
   // The Auto state of the brain just arrived: the cards, and the line under the filter bar that asks about a whole
   // pack (it appears and goes with that state, so it is redrawn with the cards).
@@ -629,10 +684,115 @@
     loadResonance().then(function (ok) { if (ok && active && S.loai === "agent") { if (S.el) veThanhNhom(S.el); listSoon(); veAuto(dangChon()); } });
     loadJobCounts().then(function (ok) { if (ok && active && S.loai === "agent") listSoon(); });
     loadUnread().then(function (ok) { if (ok && active) { if (S.el) drawTabUnread(S.el); listSoon(); } });
+    loadAcc();
     S.agents = sapXep(r[0].agents, "last_chat_at");
     S.workflows = sapXep(r[1].workflows.filter(function (w) { return w.status === "active"; }), "last_run_at");
     daTai = true;
     return true;
+  }
+
+  // ---------- what accounts made (server/account_agents.py, 2026-12-22) ----------
+  // A partner or workflow an account writes is a draft outside the brain: nothing of the owner's runs it until the
+  // owner reads it here and taps "Duyệt". What an account deletes waits here too, to be put back. Nothing: no section.
+  var ACC = { pending: [], trash: [], busy: "", open: null, err: "" };
+  async function loadAcc() {
+    var b0 = brain(), r = null;
+    try { r = await api("/account-items?brain=" + encodeURIComponent(b0)); } catch (e) { return; }
+    if (b0 !== brain() || !r || r.ok === false) return;
+    ACC.pending = r.pending || []; ACC.trash = r.trash || [];
+    drawAcc();
+  }
+  function accRow(x, i, kind) {
+    var sub = kind === "p"
+      ? t(x.update ? "wsacc.sub_update" : "wsacc.sub_new", { ai: x.account || t("wsacc.someone") })
+      : t("wsacc.sub_deleted", { ai: x.account || t("wsacc.someone") });
+    return '<div class="ws-acc-row"><span class="ws-acc-ic">' + ic(x.what === "workflow" ? "workflow" : "bot") + '</span>' +
+      '<div class="ws-acc-tx"><b>' + esc(x.name || x.slug) + '</b><small>' + esc(sub) + '</small></div>' +
+      '<button type="button" class="ws-acc-btn' + (kind === "p" ? " pri" : "") + '" data-acc="' + kind + i + '"' +
+      (ACC.busy ? " disabled" : "") + '>' + esc(t(kind === "p" ? "wsacc.approve" : "wsacc.restore")) + '</button></div>';
+  }
+  function drawAcc() {
+    var host = S.el && S.el.querySelector("#wsAcc");
+    if (!host) return;
+    if (!ACC.pending.length && !ACC.trash.length) { host.hidden = true; host.innerHTML = ""; return; }
+    host.hidden = false;
+    host.innerHTML = '<div class="ws-acc-h"><span>' + esc(t("wsacc.title")) + '</span>' + infoBtn() + '</div>' +
+      infoBody(esc(t("wsacc.info"))) +
+      ACC.pending.map(function (x, i) { return accRow(x, i, "p"); }).join("") +
+      ACC.trash.map(function (x, i) { return accRow(x, i, "t"); }).join("");
+    host.onclick = onAccClick;
+  }
+  function onAccClick(e) {
+    var b = e.target.closest("button[data-acc]");
+    if (!b || b.disabled) return;
+    var kind = b.dataset.acc.charAt(0), i = +b.dataset.acc.slice(1);
+    if (kind === "p" && ACC.pending[i]) return openApprove(ACC.pending[i]);
+    if (kind === "t" && ACC.trash[i]) return restoreAcc(ACC.trash[i]);
+  }
+  async function postAcc(url, body) {
+    try {
+      var r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+      var d = await r.json().catch(function () { return {}; });
+      return { ok: r.ok && d.ok !== false, error: d.error || "" };
+    } catch (e) { return { ok: false, error: "" }; }
+  }
+  function toastAcc(msg, bad) { try { if (window.JavisToast) window.JavisToast(msg, bad); } catch (e) {} }
+  async function restoreAcc(x) {
+    ACC.busy = "t"; drawAcc();
+    var r = await postAcc("/account-items/restore", { brain: brain(), id: x.id });
+    ACC.busy = "";
+    toastAcc(r.ok ? t("wsacc.restored") : (r.error || t("wsacc.err")), !r.ok);
+    await loadAcc();
+    if (r.ok) loadListFresh();
+  }
+  // The draft to read, in a popup: centered on a wide screen, a sheet from the bottom on a phone (.ws-acc-pop).
+  function closeApprove() {
+    var p = document.getElementById("wsAccPop");
+    if (p) p.remove();
+    ACC.open = null; ACC.err = "";
+  }
+  function openApprove(x) {
+    closeApprove();
+    ACC.open = x;
+    var wrap = document.createElement("div");
+    wrap.id = "wsAccPop";
+    wrap.className = "ws-acc-bg";
+    wrap.innerHTML = '<div class="ws-acc-pop" role="dialog" aria-modal="true" aria-labelledby="wsAccPopT">' +
+      '<div class="ws-acc-pop-h"><b id="wsAccPopT">' + esc(x.name || x.slug) + '</b>' +
+      '<button type="button" class="ws-acc-x" data-accx="1" aria-label="' + esc(t("wsacc.close")) + '">' + ic("x") + '</button></div>' +
+      '<small class="ws-acc-who">' + esc(t(x.update ? "wsacc.sub_update" : "wsacc.sub_new", { ai: x.account || t("wsacc.someone") })) + '</small>' +
+      '<pre class="ws-acc-text">' + esc(x.text || "") + '</pre>' +
+      '<div class="ws-acc-err" role="alert"></div>' +
+      '<div class="ws-acc-pair"><button type="button" class="ws-acc-btn" data-accx="1">' + esc(t("wsacc.later")) + '</button>' +
+      '<button type="button" class="ws-acc-btn pri" data-accok="1">' + esc(t("wsacc.approve")) + '</button></div></div>';
+    document.body.appendChild(wrap);
+    wrap.addEventListener("click", function (e) {
+      if (e.target === wrap || e.target.closest("[data-accx]")) return closeApprove();
+      if (e.target.closest("[data-accok]")) approveAcc(wrap);
+    });
+    wrap.addEventListener("keydown", function (e) { if (e.key === "Escape") closeApprove(); });
+    var ok = wrap.querySelector("[data-accok]");
+    if (ok) ok.focus();
+  }
+  async function approveAcc(wrap) {
+    var x = ACC.open;
+    if (!x || ACC.busy) return;
+    ACC.busy = "p";
+    var btn = wrap.querySelector("[data-accok]");
+    if (btn) btn.disabled = true;
+    var r = await postAcc("/account-items/approve", { brain: brain(), what: x.what, slug: x.slug, hash: x.hash });
+    ACC.busy = "";
+    if (!r.ok) {
+      var box = wrap.querySelector(".ws-acc-err");
+      if (box) box.textContent = r.error || t("wsacc.err");
+      if (btn) btn.disabled = false;
+      loadAcc();
+      return;
+    }
+    closeApprove();
+    toastAcc(t("wsacc.approved"));
+    await loadAcc();
+    loadListFresh();
   }
 
   // A small "Loading..." line with a spinner (.pg-loading in console.css), shared look with the Teams page.
@@ -684,6 +844,8 @@
           '</div>' +
           // 2026-11-09 (owner): "Đang tải" while the list is on its way, instead of an empty column people took for
           // a frozen page. veDanhSach replaces it with the list (or the empty-state text once loaded).
+          // 2026-12-22: partners and workflows that accounts wrote (drafts to approve) or deleted (to restore).
+          '<div class="ws-acc" id="wsAcc" hidden></div>' +
           '<div class="ws-list" id="wsList">' + dangTaiHtml("ws.loading_list") + '</div>' +
           '<div class="ws-resize ws-resize-left" data-resize="left" role="separator" aria-orientation="vertical" tabindex="0" ' +
             'aria-label="' + esc(t("ws.resize_list")) + '" title="' + esc(t("ws.resize_hint")) + '"></div>' +
@@ -2550,7 +2712,7 @@
     dangChay: dangChay, tabPhai: chonTabPhai, gomNhom: gomNhom, nhomHtml: nhomHtml, chonNhom: chonNhom, state: function () { return S; },
     tagsCua: tagsCua, tagCap: tagCap, laKhoa: laKhoa, demTag: demTag, coTag: coTag, khoaTag: khoaTag,
     dongChonTag: dongChonTag, TAG_NONE: TAG_NONE, TAG_AUTO: TAG_AUTO, laLocGia: laLocGia, autoBat: autoBat, autoBlocked: autoBlocked,
-    resonanceMap: resonanceMap, afterToggle: afterToggle, tinHtml: tinHtml, soTinHtml: soTinHtml, tatDen: tatDen };
+    resonanceMap: resonanceMap, afterToggle: afterToggle, takeResonance: takeResonance, loadResonance: loadResonance, setAuto: doiAuto, tinHtml: tinHtml, soTinHtml: soTinHtml, tatDen: tatDen };
   // Sidebar lịch sử mở phiên trực tiếp qua JavisSessions.open, ngoài đường moPhien ở trên.
   // Ghi lại sau khi nó mở xong để lần dựng trang sau vẫn ở đúng cuộc đã chọn.
   window.addEventListener("javis:sessions-changed", function () {

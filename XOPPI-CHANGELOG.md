@@ -2,6 +2,22 @@
 
 Bản mới nhất ở trên cùng. Xem ngay trong app tại **Cài đặt → Cập nhật**.
 
+## [1.2.0] - 2026-12-24
+Bản này gộp Javis OS 0.791.0.
+### Bảo mật
+- **Cộng sự ở bộ não này không còn đọc, sửa được bộ não kia.** Quy trình, Nhóm, chatbot và việc chạy nền cũng vậy. Bạn chat trực tiếp với Xoppi thì vẫn đọc được mọi bộ não.
+- **Trên Windows, lớp chặn này chắc nhất với Claude Code.** Codex, Grok Build và Antigravity trên Windows mới chỉ được dặn, chưa bị chặn hẳn.
+- **Lớp chặn tệp bí mật chạy lại trong khung chat Claude Code.** Trước đây lớp này bị bỏ qua khi Xoppi giữ sẵn Claude Code để trả lời nhanh.
+- **Chữ trong email, trang web, tin khách chỉ là dữ liệu để đọc.** Trong đó có câu bảo làm gì thì Xoppi báo lại cho bạn.
+- **Ảnh từ trang ngoài chưa quen hiện thành nút bấm để tải.** Bấm một lần, ảnh của trang đó tự hiện trên máy này.
+- **Gói trong Kho cài đặt phải là mã đọc được.** Gói kèm tệp đã biên dịch bị từ chối ngay ở bước xem trước.
+### Thêm mới
+- **Nút cho đọc chung một bộ não.** Bấm tên bộ não ở góc trên, bấm cây bút, rồi tích **Cho cộng sự ở bộ não khác đọc**. Nơi khác chỉ đọc được, không sửa được. Việc nào đang cố ý đọc bộ não khác thì cần bật ô này.
+- **Codex chạy trên cloud.** Chọn một lần là dùng được, thấy rõ Codex đang làm gì, rớt mạng hay khởi động lại vẫn nhận được kết quả.
+### Sửa lỗi
+- **Bộ não trên 2.000 ghi chú được đọc và đếm đủ.** Trước đây con số đứng mãi ở 2000.
+- **Công tắc Auto ở trang Cộng sự đổi ngay khi lưu xong.**
+
 ## [1.1.2] - 2026-12-23
 ### Sửa lỗi
 - **Menu không còn bị trống khi trình duyệt có tiện ích ghi đè lên trang.** Trước đây một tiện ích lấy mất hàm dịch chữ của Xoppi thì menu trống và chữ hiện thành mã.

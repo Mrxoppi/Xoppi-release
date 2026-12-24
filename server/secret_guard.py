@@ -61,7 +61,11 @@ def _state_dirs() -> List[str]:
 
 
 def _norm(text: str) -> str:
-    t = str(text or "").replace("\\", "/")
+    t = str(text or "")
+    if os.name == "nt":                 # Xoppi 1.2.0: Git Bash on Windows, /c/x for C:\x and "\ " for a space
+        import brain_wall
+        t = brain_wall._git_bash(t.replace("\\ ", " ").replace("\\", "/"))
+    t = t.replace("\\", "/")
     # Quotes and escapes split a name without changing it for the shell: se"tt"ings.json, \.secret_key.
     return re.sub(r"[\"'`]", "", t)
 

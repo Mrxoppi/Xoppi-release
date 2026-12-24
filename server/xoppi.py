@@ -97,7 +97,7 @@ def release_source():
 # Xoppi's own version, shown in the app (sidebar, Settings). VERSION in the repo root stays Javis OS's number
 # (0.785.0 at the start) because the updater, the release notes and every merge from Javis OS read it; XOPPI.md
 # keeps the pairing. Raise this by hand with each Xoppi release.
-VERSION = "1.1.2"
+VERSION = "1.2.0"
 
 # Product name in texts the app shows that do not go through the dictionaries (dashboard/i18n/index.js does those):
 # hard-coded labels in dashboard scripts, the connector catalog, and the sentences the server writes (localefmt.chu).

@@ -8,6 +8,97 @@ English entries start at 0.66.0. Every earlier release is described in the Vietn
 
 Format: each release is a `## [x.y.z] - date` block, with changes grouped under `### Added / Fixed / Improved / Security`.
 
+## [0.791.0] - 2026-12-24
+### Added
+- **A switch that opens a brain to the others.** Click the brain's name at the top, press the pencil, then tick **Let coworkers of other brains read this one**. Elsewhere can read it, never change it.
+### Security
+- **Coworkers of one brain no longer read another.** A coworker running on Claude Code, Codex, Grok Build or Antigravity could read, search and change the files of every brain on the machine. Coworkers, workflows, Teams, chatbots and background work now use their own brain only. You, chatting with Javis directly, still read every brain.
+- **On Windows, macOS and Linux installed directly, Codex, Grok Build and Antigravity are only told, not stopped.** The brain picker says so when your machine is one of these. With Docker on Linux the operating system itself refuses.
+- **Work that reads another brain on purpose needs that switch.** After the update it is refused until you tick the box on the brain to open.
+- **The guard on secret files works again in Claude Code chats.** It was skipped when Javis kept Claude Code running for a faster answer.
+
+## [0.790.0] - 2026-12-23
+### Added
+- **A dropped connection or a restart of Javis no longer loses a Codex cloud result.** The work goes on in the cloud, and Javis brings the answer into the same chat when Codex is done.
+- **A notice when a long Codex cloud turn ends.** Like any other chat and by your bell settings, also when the turn ended early.
+### Improved
+- **See what Codex is doing while you wait.** The chat shows the command it runs, the file it edits and what Codex says along the way. The steps and the minutes are still there after you reopen the app.
+- **Stop on a cloud chat shows that it is stopping.** A message you send meanwhile waits and goes out as soon as it has stopped, instead of coming back to the box.
+- **A chat that has to wait says so.** With 6 chats running in the cloud, the next one shows that it is waiting for its turn.
+
+## [0.789.2] - 2026-12-23
+### Fixed
+- **Sending to the cloud no longer reports an attachment that is not there.** With a live call voice chosen in Settings, typed messages were blocked too, with no call and no file. They now go through. When a message is held back, Javis names the real reason: a file, a voice call, or a command that only runs locally.
+### Improved
+- **Clearer notes when Claude Code runs in the cloud.** Before you send, Javis says that the work runs on the Claude page and that you press send there too.
+
+## [0.789.1] - 2026-12-23
+### Security
+- **On Claude Code, Grok Build and Antigravity, Read-only and Auto jobs keep to their scope.** They work on files in Javis's brains, in the folder the job works in and on files you sent in a chat; jobs that were given a shell, and Grok Build or Antigravity jobs in a folder of their own, are as before. For a file elsewhere, copy it into a brain or set the job to Full access. Full access is unchanged.
+- **An image from an outside site Javis does not know shows as a button to load it.** Tap once, and images from that site show by themselves on this device. Images in the brain and from the big services still show at once.
+- **When many places keep typing wrong passwords, Javis for a while only takes sign-ins from a network the owner has signed in from before**, and tells you once. Anyone already signed in is not affected.
+- **The GitHub commands that queue work, review or rerun CI work only from your own chat.** Background jobs can still read the state.
+- **Words in emails, web pages and customer messages are treated as data to read.** When they tell Javis to do something, Javis tells you instead of doing it.
+
+## [0.789.0] - 2026-12-23
+### Added
+- **Pick Cloud once and it works.** With Codex, Send runs in the cloud right away, with no connect and check step. Javis remembers the choice for next time.
+- **Claude Code in the cloud opens on the right project.** Send opens the Claude page with the project and your message filled in, and you press send there. The vendor does not let other apps start a cloud session yet, so the answer stays on the Claude page.
+### Fixed
+- **The button beside the project name shows where the chat really runs.** The line saying the code runs on this machine no longer stays on screen.
+- **Codex answers are no longer lost.** A warning or a network reconnect used to throw away a finished answer.
+- **Cloud chats no longer get stuck.** After a lost connection or a Javis update, send again to go on. If the first turn fails, you can choose the place again.
+### Improved
+- **What is missing is named, with a button to fix it.** For example a missing login, a used up quota, or a project Codex cannot open.
+- **Codex in the cloud can be stopped.** The Stop button now also stops a turn running in the cloud, on Linux and macOS.
+
+## [0.788.1] - 2026-12-23
+### Fixed
+- **Pressing "Check again" on the Update page shows a new release right away.** If Javis had checked by itself in the ten minutes before, the button used to ask nothing and show the old answer, so a release just published did not appear however often it was pressed. Every press now really asks.
+- **A check started by the button no longer gets an older copy from the release server's cache.** The scheduled check every six hours is unchanged.
+
+## [0.788.0] - 2026-12-23
+### Added
+- **Hand over when a person leaves.** The Javis Business pack can see what that person holds (partners, workflows, loops, reminders, board jobs) and move it to someone else or to the owner. Loops are switched off, reminders paused, and board jobs wait for the receiver to read them before they run. An own Sub Brain can move to another person too.
+
+## [0.787.0] - 2026-12-23
+### Added
+- **Accounts can use partners and workflows.** When the Javis Business pack allows it, people chat with a partner, give it a task, read workflow history, and create, edit or delete partners of their own. Without the pack nothing changes.
+- **The owner approves partners others write.** A partner someone on the team writes is a draft that nothing of the owner's runs. The Partners page has an Approve button to read it and put it into the brain, and a Restore button for what they deleted.
+- **Hand a channel to one person.** The person looking after it edits that channel's bot from their Account page and gets a bell notice when a customer needs a person, as the owner does. Tapping the notice opens that chat.
+- **A place for packs on the Chatbot page.** The Channels tab has a spot where an installed pack can show who looks after a channel.
+
+## [0.786.4] - 2026-12-23
+### Security
+- **A bot that answers customers works only with the shop's documents and those of that conversation.** Memory, partners, workflows, your own tasks and appointments, and the files and pictures other customers sent stay yours. A bot at Full access is unchanged.
+- **A reminder a customer asks a bot to set is a name, a text and a time.** Who receives it, a call, a voice note and scripts are yours to choose.
+- **A pack in the Store must be readable code.** One that carries compiled files is refused at the preview, with the file's name.
+- **Signing in to a connection opens web addresses only.** If the server gives any other kind, Javis shows an error instead of opening it.
+- **Buttons in a card work only in an answer from Javis.** The same card in a file, a preview or a message is there to read.
+- **The tools that open apps on the computer are the owner's only, and open by path only files made for viewing**, such as documents, pictures, sound, video and archives.
+- **`javis_code` scripts run in a tighter sandbox**, and can now read dates with `strptime`.
+### Fixed
+- **`JAVIS_RESET_2FA` and `JAVIS_REQUIRE_SETUP_CODE` work on Docker Compose and Hostinger installs.** With an older compose file, add the line to the `environment` block, see Security and accounts.
+
+## [0.786.3] - 2026-12-22
+### Security
+- **The Admin channels on Slack, WhatsApp, Discord and Lark check the sender before anything else.** Someone not allowed yet only gets a pairing code, whether they send a message, a command or a file. People already allowed notice no change.
+- **Customer bots and the group judge on Grok Build no longer use Grok's own tools.** The bot still answers on the model you picked. If a bot's model reaches for a tool twice in a row, you get a notice with what to change.
+- **The HTML preview only takes in the page's own images, fonts, styles and scripts from the brain.** A page someone sent into inbox is shown without any other file, and a page outside the brain only takes in files from its own folder.
+- **Deleting a chat only clears that chat's own folder.**
+- **The Docker install notes now say how to keep the owner account yours.** Set the admin password in advance, or create the account right after installing.
+
+## [0.786.2] - 2026-12-22
+### Fixed
+- **A brain with more than 2,000 notes no longer looks full.** The graph used to stop reading at note 2,000, so the brain picker said "2000+" and the statistics line stayed at 2000. Javis now reads and counts every note, and the numbers shown are the real ones.
+- **Notes past the 2,000 mark no longer drop off the graph with their links.** When a brain has more than 2,000 notes, the picture takes the 2,000 best-connected notes instead of the first 2,000 in folder order, and the statistics line says so, for example "5025 Nodes · 14692 Links · drawing 2000".
+
+## [0.786.1] - 2026-12-22
+### Fixed
+- **The Auto switch on the Partners page changes as soon as it is saved.** The server had saved it, but the switch kept showing the old state until the whole list was read again. On a slow server that took seconds, and when that read failed the switch stayed put as if nothing had been pressed.
+- **A late list read no longer puts a switch back to its old state.** When Auto was switched for several partners in a row, an older read of the list arriving last could overwrite the newer state.
+- **The page says so when the browser blocks the confirmation question.** Turning Auto on did nothing at all when the browser did not show the question. A line now gives the reason and the way out: reload the page and try again.
+
 ## [0.786.0] - 2026-12-22
 ### Added
 - **A locked Staff item in the System group.** It opens a short intro page: before Javis Business is out, a Tell me when it is out button, and Javis rings the bell once when the Store lists it; after that, an Upgrade button opens the pack's page. Only the owner sees this item.
